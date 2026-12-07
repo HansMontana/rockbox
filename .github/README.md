@@ -12,15 +12,15 @@ This is not an official Rockbox distribution.
 
 ## Building
 
-Install the prerequisites and cross-compiler described in the [Rockbox build documentation](https://www.rockbox.org/wiki/DevelopmentGuide). Then configure an out-of-tree build and select `ipodmini2g` when prompted:
+Install the prerequisites and ARM cross-compiler described in the [Rockbox build documentation](https://www.rockbox.org/wiki/DevelopmentGuide). This target uses the `arm-elf-eabi` toolchain; the helper in this checkout builds it with GCC 9.5.0 using `./tools/rockboxdev.sh --target=a`. Then configure an out-of-tree build for `ipodmini2g`:
 
 ```sh
 git clone https://github.com/HansMontana/rockbox.git
 cd rockbox
+./tools/rockboxdev.sh --target=a
 mkdir build-ipodmini2g
 cd build-ipodmini2g
-../tools/configure
-# Select ipodmini2g in the configure prompts.
+../tools/configure --target=ipodmini2g
 make
 make zip
 ```
