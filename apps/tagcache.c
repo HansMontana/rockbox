@@ -5091,9 +5091,9 @@ bool do_tagcache_build(const char *path[])
         cachefd = open_db_fd(TAGCACHE_FILE_TEMP, O_RDONLY);
         if (cachefd >= 0)
         {
-            logf("skipping, cache already waiting for commit");
+            logf("skipping, cache still waiting for commit");
             close(cachefd);
-            return ;
+            return false;
         }
     }
 
