@@ -7,8 +7,8 @@ This is not an official Rockbox distribution.
 ## Fork-specific changes
 
 - **Adjustable backlight brightness:** adds a 1–100 brightness setting for the iPod mini 2G, using Rockbox's software PWM backlight fading.
-- **Tagcache update marker:** creating `/.rockbox/tagcache_update.pending` requests a tagcache update. Rockbox removes the marker after a successful update when the commit is complete; it remains if the update fails or is delayed.
-- **Firmware identification:** fork-built firmware uses a version string containing `-hans-` so it can be distinguished on the device.
+- **Tagcache update marker:** creating `/.rockbox/tagcache_update.pending` requests the same core update path as **Update Now**. Rockbox removes the marker when the tagcache build reports success and the commit was not delayed. This does not indicate whether the later deleted-file reference check succeeded.
+- **Firmware identification:** default fork version generation includes `-hans-` in the version string. A build that explicitly sets `VERSION` can override it.
 
 ## Building
 
