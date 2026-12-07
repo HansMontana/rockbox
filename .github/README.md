@@ -1,0 +1,41 @@
+# Rockbox for iPod mini 2G
+
+This is a personal, enthusiast-maintained fork of [Rockbox](https://www.rockbox.org/), an open-source firmware for digital audio players. It focuses on the iPod mini (2nd generation) while keeping changes to upstream Rockbox focused where practical.
+
+This is not an official Rockbox distribution.
+
+## Fork-specific changes
+
+- **Adjustable backlight brightness:** adds a 1–100 brightness setting for the iPod mini 2G, using Rockbox's software PWM backlight fading.
+- **Tagcache update marker:** creating `/.rockbox/tagcache_update.pending` requests a tagcache update. Rockbox removes the marker after a successful update when the commit is complete; it remains if the update fails or is delayed.
+- **Firmware identification:** fork-built firmware uses a version string containing `-hans-` so it can be distinguished on the device.
+
+## Building
+
+Install the prerequisites and cross-compiler described in the [Rockbox build documentation](https://www.rockbox.org/wiki/DevelopmentGuide). Then configure an out-of-tree build and select `ipodmini2g` when prompted:
+
+```sh
+git clone https://github.com/HansMontana/rockbox.git
+cd rockbox
+mkdir build-ipodmini2g
+cd build-ipodmini2g
+../tools/configure
+# Select ipodmini2g in the configure prompts.
+make
+make zip
+```
+
+The resulting `rockbox.zip` can be installed using the usual Rockbox installation procedure. See the [upstream manual](https://www.rockbox.org/manual.shtml) for device installation guidance.
+
+## Development
+
+This fork is developed and tested as an enthusiast project. AI-assisted tools, including ChatGPT, are used during development; they assist with the work but do not replace maintainer review. Verification performed for a change should be reported with that change.
+
+## Upstream and licensing
+
+- [Rockbox website](https://www.rockbox.org/)
+- [Rockbox source repository](https://github.com/Rockbox/rockbox)
+- [Rockbox documentation](https://www.rockbox.org/wiki/)
+- [License text in this repository](../docs/COPYING) and licensing notices in individual components
+
+Rockbox and its components retain their respective upstream copyrights, attributions, and licenses. This fork does not introduce a new license.
