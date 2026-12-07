@@ -409,18 +409,21 @@ static void backlight_dim(int value)
     if (bl_timer_active)
         return ;
 
-    if (timer_register(0, backlight_release_timer, 2, backlight_isr
-                       IF_COP(, CPU)))
-    {
-        bl_dim_timer_failed = false;
+    /* timer_register() unmasks the timer interrupt before it returns, so the
+     * callback can stop the timer before this function regains control. */
+    bl_dim_timer_failed = false;
+    bl_timer_active = true;
 #ifdef _BACKLIGHT_FADE_BOOST
-        /* Prevent cpu frequency changes while dimming. */
-        cpu_boost(true);
+    /* Prevent cpu frequency changes while dimming. */
+    cpu_boost(true);
 #endif
-        bl_timer_active = true;
-    }
-    else
+    if (!timer_register(0, backlight_release_timer, 2, backlight_isr
+                        IF_COP(, CPU)))
     {
+#ifdef _BACKLIGHT_FADE_BOOST
+        cpu_boost(false);
+#endif
+        bl_timer_active = false;
         bl_dim_timer_failed = value > 0 && value < BL_PWM_COUNT;
         backlight_switch();
     }
