@@ -30,6 +30,8 @@ make zip
 
 The resulting `rockbox.zip` can be installed using the usual Rockbox installation procedure. See the [upstream manual](https://www.rockbox.org/manual.shtml) for device installation guidance.
 
+For fork release naming, artifact checks, and rollback, see [Releasing](releasing.md).
+
 ## Upstream and licensing
 
 - [Rockbox website](https://www.rockbox.org/)
