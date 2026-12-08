@@ -183,6 +183,11 @@ int plugin_open(const char *plugin, const char *parameter);
  */
 #define PLUGIN_API_VERSION 287
 
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+/* Internal plugin API sentinel: restore the active scheduled brightness. */
+#define BACKLIGHT_BRIGHTNESS_USE_SETTING (-1)
+#endif
+
 /* 239 Marks the removal of ARCHOS HWCODEC and CHARCELL */
 
 /* plugin return codes */

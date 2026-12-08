@@ -178,7 +178,12 @@ MENUITEM_SETTING(lcd_sleep_after_backlight_off,
                 &global_settings.lcd_sleep_after_backlight_off, NULL);
 #endif
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
 MENUITEM_SETTING(brightness_item, &global_settings.brightness, NULL);
+MENUITEM_SETTING(night_brightness_item, &global_settings.night_brightness, NULL);
+#else
+MENUITEM_SETTING(brightness_item, &global_settings.brightness, NULL);
+#endif
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 MENUITEM_SETTING(composite_video_output,
@@ -215,7 +220,11 @@ MAKE_MENU(lcd_settings,ID2P(LANG_LCD_MENU),
             ,&lcd_sleep_after_backlight_off
 # endif
 # ifdef HAVE_BACKLIGHT_BRIGHTNESS
+#  ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+            ,&brightness_item, &night_brightness_item
+#  else
             ,&brightness_item
+#  endif
 # endif
 #endif /* HAVE_BACKLIGHT */
 #ifdef HAVE_COMPOSITE_VIDEO_OUT

@@ -119,6 +119,8 @@
 /* Define this for LCD backlight available */
 #define HAVE_BACKLIGHT
 #define HAVE_BACKLIGHT_BRIGHTNESS
+/* Provide separate daytime and nighttime brightness settings. */
+#define HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
 
 /* We can fade the backlight by using PWM */
 #define CONFIG_BACKLIGHT_FADING BACKLIGHT_FADING_PWM
