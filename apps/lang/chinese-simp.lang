@@ -17250,3 +17250,54 @@
     *: "均衡器优化器"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DAY_BRIGHTNESS
+  desc: day backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Day Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "日间亮度"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "日间亮度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_BRIGHTNESS
+  desc: night backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Night Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "夜间亮度"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "夜间亮度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SAME_AS_DAY
+  desc: night backlight brightness follows daytime brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Same as Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "与日间相同"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "与日间相同"
+  </voice>
+</phrase>

@@ -15577,3 +15577,54 @@
     *: "Ελληνικά"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DAY_BRIGHTNESS
+  desc: day backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Day Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Φωτεινότητα ημέρας"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Φωτεινότητα ημέρας"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_BRIGHTNESS
+  desc: night backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Night Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Φωτεινότητα νύχτας"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Φωτεινότητα νύχτας"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SAME_AS_DAY
+  desc: night backlight brightness follows daytime brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Same as Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Ίδια με την ημέρα"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Ίδια με την ημέρα"
+  </voice>
+</phrase>

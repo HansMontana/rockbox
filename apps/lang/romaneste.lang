@@ -17248,3 +17248,54 @@
     *: "Optimizator e chiu"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DAY_BRIGHTNESS
+  desc: day backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Day Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Luminozitate de zi"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Luminozitate de zi"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_BRIGHTNESS
+  desc: night backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Night Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Luminozitate de noapte"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Luminozitate de noapte"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SAME_AS_DAY
+  desc: night backlight brightness follows daytime brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Same as Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "La fel ca ziua"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "La fel ca ziua"
+  </voice>
+</phrase>

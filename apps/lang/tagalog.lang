@@ -12241,3 +12241,54 @@
     *: "Dami salansan"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DAY_BRIGHTNESS
+  desc: day backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Day Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Liwanag sa araw"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Liwanag sa araw"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_BRIGHTNESS
+  desc: night backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Night Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Liwanag sa gabi"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Liwanag sa gabi"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SAME_AS_DAY
+  desc: night backlight brightness follows daytime brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Same as Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Kapareho ng sa araw"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Kapareho ng sa araw"
+  </voice>
+</phrase>
