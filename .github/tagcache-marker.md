@@ -31,3 +31,21 @@ existing temporary-database recovery path.
 External tools should not modify media while Rockbox is accessing the same
 filesystem. A marker is a request, not a lock or a notification for individual
 changes.
+
+## Simulator regression check
+
+Build an `ipodmini2g` database tool (`--type=d`) and simulator (`--type=s`) in
+separate out-of-tree directories. From the repository root, run:
+
+```sh
+python3 .github/scripts/test-tagcache-marker.py \
+  build-database/database.ipodmini2g build-simulator/rockboxui
+```
+
+Use the actual build directory names. The check needs Python 3 and a simulator
+with SDL's dummy video and audio drivers. It creates a synthetic WAV and a
+temporary simulator disk, checks that a delayed commit retains the marker,
+then restarts without the delay and checks marker removal and the new filename
+in the database. It enables TagCache RAM caching because the simulator has no
+directory cache to supply commit memory. This does not test USB reconnect,
+physical-device timing, or power-loss durability.
