@@ -1,0 +1,72 @@
+name: iPod mini 2G firmware
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ipodmini2g
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install toolchain prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            autoconf automake bison build-essential flex \
+            libgmp-dev libisl-dev libmpc-dev libmpfr-dev libtool-bin \
+            libsdl2-dev texinfo
+
+      - name: Restore ARM toolchain cache
+        id: arm-toolchain-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/rbdev-toolchain
+          key: ${{ runner.os }}-arm-elf-eabi-gcc-9.5.0-${{ hashFiles('tools/rockboxdev.sh', 'tools/toolchain-patches/rockbox-multilibs-noexceptions-arm-elf-eabi-gcc-9.5.0.diff') }}
+
+      - name: Build ARM toolchain on cache miss
+        run: |
+          export RBDEV_PREFIX="$RUNNER_TEMP/rbdev-toolchain"
+          export RBDEV_BUILD="$RUNNER_TEMP/rbdev-build"
+          export RBDEV_DOWNLOAD="$RUNNER_TEMP/rbdev-download"
+          if [ ! -x "$RBDEV_PREFIX/bin/arm-elf-eabi-gcc" ]; then
+            ./tools/rockboxdev.sh --target=a
+          fi
+          "$RBDEV_PREFIX/bin/arm-elf-eabi-gcc" --version
+          "$RBDEV_PREFIX/bin/arm-elf-eabi-gcc" --version | grep -q '9\.5\.0'
+          printf '%s\n' "$RBDEV_PREFIX/bin" >> "$GITHUB_PATH"
+
+      - name: Configure firmware
+        run: |
+          mkdir -p build-ipodmini2g-ci
+          cd build-ipodmini2g-ci
+          ../tools/configure --target=ipodmini2g --type=n
+
+      - name: Build firmware and install package
+        run: |
+          make -C build-ipodmini2g-ci -j2
+          make -C build-ipodmini2g-ci zip
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipodmini2g-${{ github.sha }}
+          path: |
+            build-ipodmini2g-ci/rockbox.ipod
+            build-ipodmini2g-ci/rockbox.zip
+            build-ipodmini2g-ci/rockbox-info.txt
+          if-no-files-found: error
+          retention-days: 14
