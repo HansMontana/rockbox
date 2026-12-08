@@ -2481,7 +2481,7 @@
 </phrase>
 <phrase>
   id: LANG_DAY_BRIGHTNESS
-  desc: iPod mini 2G daytime backlight setting
+  desc: day backlight brightness setting
   user: core
   <source>
     *: none
@@ -2498,7 +2498,7 @@
 </phrase>
 <phrase>
   id: LANG_NIGHT_BRIGHTNESS
-  desc: iPod mini 2G nighttime backlight setting
+  desc: night backlight brightness setting
   user: core
   <source>
     *: none

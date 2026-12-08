@@ -17231,3 +17231,54 @@
     recording_remote: "кожа за екрана на дистанционното за запис"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DAY_BRIGHTNESS
+  desc: day backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Day Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Дневна яркост"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Дневна яркост"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_BRIGHTNESS
+  desc: night backlight brightness setting
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Night Brightness"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Нощна яркост"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Нощна яркост"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SAME_AS_DAY
+  desc: night backlight brightness follows daytime brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Same as Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Същата като дневната"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Същата като дневната"
+  </voice>
+</phrase>
