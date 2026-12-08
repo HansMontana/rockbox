@@ -13,6 +13,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  simulator-regression:
+    name: Simulator regression checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install host build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gdb libsdl2-dev python3
+
+      - name: Configure simulator and database tool
+        run: |
+          mkdir build-simulator-ci build-database-ci
+          (cd build-simulator-ci && ../tools/configure --target=ipodmini2g --type=s)
+          (cd build-database-ci && ../tools/configure --target=ipodmini2g --type=d)
+
+      - name: Build simulator and database tool
+        run: |
+          make -C build-simulator-ci -j2
+          make -C build-database-ci -j2
+
+      - name: Check marker recovery and brightness schedule
+        run: |
+          python3 .github/scripts/test-tagcache-marker.py \
+            build-database-ci/database.ipodmini2g build-simulator-ci/rockboxui
+          python3 .github/scripts/test-brightness-schedule.py \
+            build-simulator-ci/rockboxui
+
   build:
     name: Build ipodmini2g
     runs-on: ubuntu-24.04

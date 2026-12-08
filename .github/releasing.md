@@ -15,6 +15,10 @@ alongside the release. Explicitly setting `VERSION` overrides the default.
 1. Select the intended commit and review `git status --short`, including
    untracked files. Use a clean checkout and record `git rev-parse HEAD`.
    Review the relevant changes and complete appropriate tests before release.
+   Confirm that the simulator regression checks in GitHub Actions passed for
+   the intended commit. If they cannot run there, run them locally on Linux
+   before release using the commands below, and record the results and any
+   remaining verification limits in the release notes.
 2. Use the documented ARM `arm-elf-eabi` toolchain and record its version.
    Configure a fresh out-of-tree `ipodmini2g` build as described in the
    [README](README.md), then run `make` and `make zip`.
@@ -37,6 +41,24 @@ alongside the release. Explicitly setting `VERSION` overrides the default.
 The checksum lets recipients check artifact integrity; it does not prove that
 the firmware works on a device. These steps provide traceability and a
 repeatable procedure, not a guarantee of bit-for-bit reproducible builds.
+
+## Simulator checks outside GitHub Actions
+
+Build an `ipodmini2g` simulator (`--type=s`) and database tool (`--type=d`) in
+separate out-of-tree directories. On Linux, with Python 3, GDB, a C compiler,
+and SDL2 (including its dummy video and audio drivers), run from the repository
+root, substituting the actual build directory names:
+
+```sh
+python3 .github/scripts/test-tagcache-marker.py \
+  build-database/database.ipodmini2g build-simulator/rockboxui
+python3 .github/scripts/test-brightness-schedule.py build-simulator/rockboxui
+```
+
+The brightness check needs a simulator built with debug symbols and permission
+to run it under GDB. It uses a temporary clock shim in the simulator process;
+it does not set the host clock. These checks do not replace physical-device
+testing of PWM timing, USB behavior, or power-loss recovery.
 
 ## Installation and rollback
 
