@@ -42,8 +42,19 @@ jobs:
           export RBDEV_PREFIX="$RUNNER_TEMP/rbdev-toolchain"
           export RBDEV_BUILD="$RUNNER_TEMP/rbdev-build"
           export RBDEV_DOWNLOAD="$RUNNER_TEMP/rbdev-download"
+          # Downloads from a single mirror can fail transiently; retry and
+          # fall back to the GNU mirror redirector.
           if [ ! -x "$RBDEV_PREFIX/bin/arm-elf-eabi-gcc" ]; then
-            ./tools/rockboxdev.sh --target=a
+            for attempt in 1 2 3; do
+              if [ "$attempt" -eq 1 ]; then
+                mirror=https://mirrors.kernel.org/gnu
+              else
+                mirror=https://ftpmirror.gnu.org/gnu
+              fi
+              GNU_MIRROR="$mirror" ./tools/rockboxdev.sh --target=a && break
+              [ "$attempt" -lt 3 ] || exit 1
+              sleep 15
+            done
           fi
           "$RBDEV_PREFIX/bin/arm-elf-eabi-gcc" --version
           "$RBDEV_PREFIX/bin/arm-elf-eabi-gcc" --version | grep -q '9\.5\.0'
