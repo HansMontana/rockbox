@@ -1,0 +1,73 @@
+name: Monthly upstream integration
+
+on:
+  schedule:
+    - cron: '37 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Prepare upstream integration PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out fork history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git identity and upstream remote
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/Rockbox/rockbox.git
+
+      - name: Merge upstream master into integration branch
+        id: sync
+        env:
+          BASE_BRANCH: master
+          FORK_REMOTE: origin
+          SYNC_BRANCH: automation/upstream-sync
+          UPSTREAM_REMOTE: upstream
+        run: bash .github/scripts/prepare-upstream-sync.sh
+
+      - name: Create or update integration PR and request CI
+        if: steps.sync.outputs.needs_pr == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_BRANCH: master
+          SYNC_BRANCH: automation/upstream-sync
+        run: |
+          title="Merge upstream Rockbox master"
+          pr_number=$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$SYNC_BRANCH" \
+            --base "$BASE_BRANCH" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')
+
+          if [ -n "$pr_number" ]; then
+            gh pr edit "$pr_number" --title "$title"
+          else
+            gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --head "$SYNC_BRANCH" \
+              --base "$BASE_BRANCH" \
+              --title "$title" \
+              --body "This PR merges the latest Rockbox/rockbox master into this fork's master. Review the upstream changes and CI results before merging. Conflicts stop automation for manual resolution; this PR is never merged automatically."
+          fi
+
+          # Pushes made with GITHUB_TOKEN do not trigger push or pull_request
+          # workflows, so explicitly request the firmware build for this branch.
+          gh workflow run firmware-build.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref "$SYNC_BRANCH"
