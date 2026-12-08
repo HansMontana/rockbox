@@ -4,10 +4,12 @@ This is a personal, enthusiast-maintained fork of [Rockbox](https://www.rockbox.
 
 This is not an official Rockbox distribution.
 
+**Development disclosure:** This project is developed with AI-assisted tools, including [OpenCode](https://github.com/anomalyco/opencode) and [GitHub Copilot](https://github.com/features/copilot). The human project author remains responsible for the project’s direction, review, and published changes.
+
 ## Fork-specific changes
 
 - **Adjustable backlight brightness:** adds a 1–100 brightness setting for the iPod mini 2G, using Rockbox's software PWM backlight fading.
-- **Scheduled day/night brightness:** adds Day Brightness and Night Brightness settings, switching at 06:00 and 22:00. Night brightness defaults to **Same as Day** for existing configurations and can be set independently. If the clock is invalid, day brightness is used.
+- **Scheduled day/night brightness:** adds Day Brightness and Night Brightness settings. The day value applies from 06:00 to 21:59; the night value applies from 22:00 to 05:59. Night brightness defaults to **Same as Day** for existing configurations and can be set independently. If the clock is invalid, day brightness is used.
 - **Tagcache update marker:** creating `/.rockbox/tagcache_update.pending` requests the same core update path as **Update Now**. Rockbox removes the marker when the tagcache build reports success and the commit was not delayed. This does not indicate whether the later deleted-file reference check succeeded.
 - **Firmware identification:** default fork version generation includes `-hans-` in the version string. A build that explicitly sets `VERSION` can override it.
 
@@ -27,10 +29,6 @@ make zip
 ```
 
 The resulting `rockbox.zip` can be installed using the usual Rockbox installation procedure. See the [upstream manual](https://www.rockbox.org/manual.shtml) for device installation guidance.
-
-## Development
-
-This fork is developed and tested as an enthusiast project. AI-assisted tools, including ChatGPT, are used during development; they assist with the work but do not replace maintainer review. Verification performed for a change should be reported with that change.
 
 ## Upstream and licensing
 
