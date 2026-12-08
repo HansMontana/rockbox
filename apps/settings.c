@@ -971,7 +971,11 @@ void settings_apply(bool read_disk)
 #endif
 #endif /* HAVE_REMOTE_LCD */
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+    backlight_set_scheduled_brightness();
+#else
     backlight_set_brightness(global_settings.brightness);
+#endif
 #endif
 #ifdef HAVE_BACKLIGHT
     backlight_set_timeout(global_settings.backlight_timeout);

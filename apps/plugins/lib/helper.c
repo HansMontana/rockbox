@@ -166,7 +166,11 @@ void backlight_brightness_set(int brightness)
 
 void backlight_brightness_use_setting(void)
 {
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+    rb->backlight_set_brightness(BACKLIGHT_BRIGHTNESS_USE_SETTING);
+#else
     rb->backlight_set_brightness(rb->global_settings->brightness);
+#endif
 }
 #else /* HAVE_BACKLIGHT_BRIGHTNESS */
 /* DUMMY FUNCTIONS */

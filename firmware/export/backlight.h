@@ -95,6 +95,12 @@ extern int backlight_brightness;
 #define backlight_brightness DEFAULT_BRIGHTNESS_SETTING
 #endif
 void backlight_set_brightness(int val);
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+void backlight_set_scheduled_brightness(void);
+void backlight_day_night_preview_begin(void);
+void backlight_day_night_preview_end(void);
+void backlight_day_night_plugin_override(bool active);
+#endif
 #endif /* HAVE_BACKLIGHT_BRIGHTNESS */
 
 void buttonlight_set_brightness(int val);

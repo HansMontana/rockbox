@@ -283,6 +283,10 @@ struct filename_setting;
 void reset_setting(const struct settings_list *setting, void *var);
 void settings_reset(void);
 void sound_settings_apply(void);
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+void settings_backlight_preview_begin(void);
+void settings_backlight_preview_end(void);
+#endif
 
 /* call this after loading a .wps/.rwps or other skin files, so that the
  * skin buffer is reset properly
@@ -750,6 +754,9 @@ struct user_settings
 #endif
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
     int brightness;
+#endif
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+    int night_brightness; /* 0 follows daytime brightness */
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
     int composite_video_output;

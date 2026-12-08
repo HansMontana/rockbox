@@ -32,6 +32,9 @@
 #include "i2c.h"
 #include "debug.h"
 #include "rtc.h"
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS) && !defined(BOOTLOADER)
+#include "timefuncs.h"
+#endif
 #include "usb.h"
 #include "power.h"
 #include "system.h"
@@ -70,6 +73,11 @@
                                 |BACKLIGHT_FADING_SW_HW_REG \
                                 |BACKLIGHT_FADING_PWM) )
 
+#if defined(BACKLIGHT_BRIGHTNESS_PWM) && \
+    (CONFIG_BACKLIGHT_FADING == BACKLIGHT_FADING_PWM)
+#define BACKLIGHT_USES_PWM_BRIGHTNESS
+#endif
+
 #define BACKLIGHT_THREAD_TIMEOUT HZ
 
 enum {
@@ -78,6 +86,12 @@ enum {
     BACKLIGHT_TMO_CHANGED,
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
     BACKLIGHT_BRIGHTNESS_CHANGED,
+#endif
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS) && !defined(BOOTLOADER)
+    BACKLIGHT_DAY_NIGHT_UPDATE,
+    BACKLIGHT_DAY_NIGHT_PREVIEW_BEGIN,
+    BACKLIGHT_DAY_NIGHT_PREVIEW_END,
+    BACKLIGHT_DAY_NIGHT_PLUGIN_OVERRIDE,
 #endif
 #ifdef HAVE_REMOTE_LCD
     REMOTE_BACKLIGHT_ON,
@@ -115,6 +129,56 @@ static unsigned int backlight_thread_id = 0;
 
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
 int backlight_brightness = DEFAULT_BRIGHTNESS_SETTING;
+static void backlight_apply_brightness(int val);
+#endif
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS) && !defined(BOOTLOADER)
+#define BACKLIGHT_DAY_START_MINUTE   (6 * 60)
+#define BACKLIGHT_NIGHT_START_MINUTE (22 * 60)
+
+static unsigned int backlight_preview_count;
+static bool backlight_plugin_override;
+static long backlight_next_scheduled_update;
+
+static int backlight_get_scheduled_brightness(void)
+{
+    const struct tm *tm = get_time();
+    int minutes;
+
+    if (!valid_time(tm))
+        return global_settings.brightness;
+
+    minutes = tm->tm_hour * 60 + tm->tm_min;
+    if ((minutes >= BACKLIGHT_NIGHT_START_MINUTE ||
+         minutes < BACKLIGHT_DAY_START_MINUTE) &&
+        global_settings.night_brightness > 0)
+    {
+        return global_settings.night_brightness;
+    }
+
+    return global_settings.brightness;
+}
+
+static void backlight_update_scheduled_brightness(void)
+{
+    int brightness;
+
+    if (backlight_preview_count || backlight_plugin_override)
+        return;
+
+    brightness = backlight_get_scheduled_brightness();
+    if (brightness != backlight_brightness)
+        backlight_apply_brightness(brightness);
+}
+
+static void backlight_check_scheduled_brightness(void)
+{
+    if (!backlight_next_scheduled_update ||
+        TIME_AFTER(current_tick, backlight_next_scheduled_update))
+    {
+        backlight_next_scheduled_update = current_tick + HZ;
+        backlight_update_scheduled_brightness();
+    }
+}
 #endif
 static int backlight_timer SHAREDBSS_ATTR;
 static int backlight_timeout_normal = 5*HZ;
@@ -565,6 +629,22 @@ static void backlight_setup_fade_down(void)
 }
 #endif /* CONFIG_BACKLIGHT_FADING */
 
+#ifdef HAVE_BACKLIGHT_BRIGHTNESS
+static void backlight_apply_brightness(int val)
+{
+    backlight_brightness = val;
+#ifdef BACKLIGHT_USES_PWM_BRIGHTNESS
+    if (bl_dim_target > 0)
+        backlight_dim(backlight_pwm_target());
+#endif
+    backlight_hw_brightness(val);
+#if  (CONFIG_BACKLIGHT_FADING == BACKLIGHT_FADING_SW_SETTING) \
+  || (CONFIG_BACKLIGHT_FADING == BACKLIGHT_FADING_SW_HW_REG)
+    _backlight_fade_update_state(val);
+#endif
+}
+#endif /* HAVE_BACKLIGHT_BRIGHTNESS */
+
 static inline void do_backlight_off(void)
 {
     backlight_timer = 0;
@@ -727,19 +807,29 @@ void backlight_thread(void)
                 break;
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS
             case BACKLIGHT_BRIGHTNESS_CHANGED:
-                backlight_brightness = (int)ev.data;
-#ifdef BACKLIGHT_BRIGHTNESS_PWM
-                if (bl_dim_target > 0)
-                    backlight_dim(backlight_pwm_target());
-#endif
-                backlight_hw_brightness((int)ev.data);
-#if  (CONFIG_BACKLIGHT_FADING == BACKLIGHT_FADING_SW_SETTING) \
-    || (CONFIG_BACKLIGHT_FADING == BACKLIGHT_FADING_SW_HW_REG)
-                /* receive backlight brightness */
-                _backlight_fade_update_state((int)ev.data);
-#endif
+                backlight_apply_brightness((int)ev.data);
                 break;
 #endif /* HAVE_BACKLIGHT_BRIGHTNESS */
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS) && !defined(BOOTLOADER)
+            case BACKLIGHT_DAY_NIGHT_UPDATE:
+                backlight_update_scheduled_brightness();
+                break;
+
+            case BACKLIGHT_DAY_NIGHT_PREVIEW_BEGIN:
+                backlight_preview_count++;
+                break;
+
+            case BACKLIGHT_DAY_NIGHT_PREVIEW_END:
+                if (backlight_preview_count > 0)
+                    backlight_preview_count--;
+                backlight_update_scheduled_brightness();
+                break;
+
+            case BACKLIGHT_DAY_NIGHT_PLUGIN_OVERRIDE:
+                backlight_plugin_override = ev.data != 0;
+                backlight_update_scheduled_brightness();
+                break;
+#endif
 #ifdef HAVE_LCD_SLEEP
             case LCD_SLEEP:
                 lcd_sleep();
@@ -783,13 +873,17 @@ void backlight_thread(void)
 #endif
                 break;
             case SYS_TIMEOUT:
-#ifdef BACKLIGHT_BRIGHTNESS_PWM
+#ifdef BACKLIGHT_USES_PWM_BRIGHTNESS
                 if (bl_dim_timer_failed)
                     backlight_dim(bl_dim_target);
 #endif
                 backlight_handle_timeout();
                 break;
         }
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS) && !defined(BOOTLOADER)
+        if (!locked)
+            backlight_check_scheduled_brightness();
+#endif
     } /* end while */
 }
 
@@ -1114,6 +1208,28 @@ void backlight_set_brightness(int val)
 
     queue_post(&backlight_queue, BACKLIGHT_BRIGHTNESS_CHANGED, val);
 }
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS) && !defined(BOOTLOADER)
+void backlight_set_scheduled_brightness(void)
+{
+    queue_post(&backlight_queue, BACKLIGHT_DAY_NIGHT_UPDATE, 0);
+}
+
+void backlight_day_night_preview_begin(void)
+{
+    queue_post(&backlight_queue, BACKLIGHT_DAY_NIGHT_PREVIEW_BEGIN, 0);
+}
+
+void backlight_day_night_preview_end(void)
+{
+    queue_post(&backlight_queue, BACKLIGHT_DAY_NIGHT_PREVIEW_END, 0);
+}
+
+void backlight_day_night_plugin_override(bool active)
+{
+    queue_post(&backlight_queue, BACKLIGHT_DAY_NIGHT_PLUGIN_OVERRIDE,
+               active);
+}
+#endif
 #endif /* HAVE_BACKLIGHT_BRIGHTNESS */
 
 #ifdef HAVE_BUTTONLIGHT_BRIGHTNESS

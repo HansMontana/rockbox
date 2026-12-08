@@ -338,6 +338,9 @@ void do_setting_screen(const struct settings_list *setting, const char * title,
                         struct viewport parent[NB_SCREENS])
 {
     char padded_title[MAX_PATH];
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+    bool backlight_preview;
+#endif
     /* Pad the title string by repeating it. This is needed
        so the scroll settings title can actually be used to
        test the setting */
@@ -358,8 +361,19 @@ void do_setting_screen(const struct settings_list *setting, const char * title,
         title = padded_title;
     }
 
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+    backlight_preview =
+        setting->setting == &global_settings.brightness ||
+        setting->setting == &global_settings.night_brightness;
+    if (backlight_preview)
+        settings_backlight_preview_begin();
+#endif
     option_screen((struct settings_list *)setting, parent,
                   setting->flags&F_TEMPVAR, (char*)title);
+#ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
+    if (backlight_preview)
+        settings_backlight_preview_end();
+#endif
 }
 
 
