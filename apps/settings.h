@@ -757,6 +757,8 @@ struct user_settings
 #endif
 #ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
     int night_brightness; /* 0 follows daytime brightness */
+    int backlight_day_start;   /* minutes after midnight */
+    int backlight_night_start; /* minutes after midnight */
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
     int composite_video_output;

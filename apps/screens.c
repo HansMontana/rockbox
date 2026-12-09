@@ -123,25 +123,35 @@ static void say_time(int cursorpos, const struct tm *tm)
 #define OFF_YEAR    9
 #define OFF_DAY     14
 
-bool set_time_screen(const char* title, struct tm *tm, bool set_date)
+static bool set_time_screen_internal(const char* title, struct tm *tm,
+                                    bool set_date, bool set_seconds)
 {
     struct viewport viewports[NB_SCREENS];
     bool done = false, usb = false;
+    bool minute_only = !set_date && !set_seconds;
     int cursorpos = 0;
     unsigned char offsets_ptr[] =
         { OFF_HOURS, OFF_MINUTES, OFF_SECONDS, OFF_YEAR, 0, OFF_DAY };
 
     if (lang_is_rtl())
     {
-        offsets_ptr[IDX_HOURS] = OFF_SECONDS;
-        offsets_ptr[IDX_SECONDS] = OFF_HOURS;
+        if (minute_only)
+        {
+            offsets_ptr[IDX_HOURS] = OFF_MINUTES;
+            offsets_ptr[IDX_MINUTES] = OFF_HOURS;
+        }
+        else
+        {
+            offsets_ptr[IDX_HOURS] = OFF_SECONDS;
+            offsets_ptr[IDX_SECONDS] = OFF_HOURS;
+        }
         offsets_ptr[IDX_YEAR] = OFF_DAY;
         offsets_ptr[IDX_DAY] = OFF_YEAR;
     }
 
     int last_item = IDX_DAY; /*time & date*/
     if (!set_date)
-        last_item = IDX_SECONDS; /*time*/
+        last_item = set_seconds ? IDX_SECONDS : IDX_MINUTES;
 
     /* speak selection when screen is entered */
     say_time(cursorpos, tm);
@@ -259,14 +269,18 @@ bool set_time_screen(const char* title, struct tm *tm, bool set_date)
 
             /* these are not selectable, so we draw them outside the loop */
             /* name of the week day */
-            screen->putsxy(0, cursor[3][INDEX_Y],
-                              str(LANG_WEEKDAY_SUNDAY + tm->tm_wday));
+            if (!minute_only)
+                screen->putsxy(0, cursor[3][INDEX_Y],
+                                  str(LANG_WEEKDAY_SUNDAY + tm->tm_wday));
 
-            pos = lang_is_rtl() ? rtl_idx[cursorpos] : cursorpos;
+            if (minute_only && lang_is_rtl())
+                pos = cursorpos == IDX_HOURS ? 1 : 0;
+            else
+                pos = lang_is_rtl() ? rtl_idx[cursorpos] : cursorpos;
             /* draw the selected item with drawmode set to
                 DRMODE_SOLID|DRMODE_INVERSEVID, all other selectable
                 items with drawmode DRMODE_SOLID */
-            for(i=0; i<6; i++)
+            for(i=0; i<(minute_only ? 2 : 6); i++)
             {
                 if (pos == (int)i)
                     vp->drawmode = (DRMODE_SOLID|DRMODE_INVERSEVID);
@@ -363,6 +377,18 @@ bool set_time_screen(const char* title, struct tm *tm, bool set_date)
 #endif
     return usb;
 }
+
+bool set_time_screen(const char* title, struct tm *tm, bool set_date)
+{
+    return set_time_screen_internal(title, tm, set_date, true);
+}
+
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS)
+bool set_time_screen_minute(const char* title, struct tm *tm)
+{
+    return set_time_screen_internal(title, tm, false, false);
+}
+#endif
 #endif /* (CONFIG_RTC != 0) */
 
 static const int id3_headers[]=

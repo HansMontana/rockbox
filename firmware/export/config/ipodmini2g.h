@@ -130,6 +130,8 @@
 #define MIN_BRIGHTNESS_SETTING      1
 #define MAX_BRIGHTNESS_SETTING      100
 #define DEFAULT_BRIGHTNESS_SETTING  100
+#define DEFAULT_BACKLIGHT_DAY_START   (6 * 60)
+#define DEFAULT_BACKLIGHT_NIGHT_START (22 * 60)
 
 /* define this if the unit uses a scrollwheel for navigation */
 #define HAVE_SCROLLWHEEL

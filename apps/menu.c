@@ -39,6 +39,7 @@
 #include "panic.h"
 #include "settings.h"
 #include "settings_list.h"
+#include "backlight.h"
 #include "option_select.h"
 #include "screens.h"
 #include "talk.h"
@@ -340,6 +341,34 @@ void do_setting_screen(const struct settings_list *setting, const char * title,
     char padded_title[MAX_PATH];
 #ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
     bool backlight_preview;
+#if CONFIG_RTC
+    if (setting->setting == &global_settings.backlight_day_start ||
+        setting->setting == &global_settings.backlight_night_start)
+    {
+        int *setting_value = setting->setting;
+        int old_value = *setting_value;
+        int minutes = MAX(0, MIN(old_value, 24 * 60 - 1));
+        struct tm time = {
+            .tm_min = minutes % 60,
+            .tm_hour = minutes / 60,
+            .tm_mday = 1,
+            .tm_year = 100,
+        };
+
+        bool usb = set_time_screen_minute(str(setting->lang_id), &time);
+        if (!usb && time.tm_year != -1)
+        {
+            int new_value = time.tm_hour * 60 + time.tm_min;
+            if (new_value != old_value)
+            {
+                *setting_value = new_value;
+                settings_save();
+                backlight_set_scheduled_brightness();
+            }
+        }
+        return;
+    }
+#endif
 #endif
     /* Pad the title string by repeating it. This is needed
        so the scroll settings title can actually be used to

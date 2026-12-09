@@ -677,6 +677,22 @@ static int32_t night_brightness_getlang(int value, int unit)
     return value == 0 ? LANG_SAME_AS_DAY : TALK_ID(value, unit);
 }
 
+static const char* backlight_start_formatter(char *buffer,
+                                             size_t buffer_size,
+                                             int value, const char *unit)
+{
+    (void)unit;
+    value = MAX(0, MIN(value, 24 * 60 - 1));
+    return format_time_auto(buffer, buffer_size, value,
+                            UNIT_MIN | UNIT_LOCK_HR, true);
+}
+
+static void backlight_start_time_changed(int value)
+{
+    (void)value;
+    backlight_set_scheduled_brightness();
+}
+
 static bool backlight_brightness_preview = false;
 
 void settings_backlight_preview_begin(void)
@@ -1601,6 +1617,16 @@ const struct settings_list settings[] = {
                 0, MAX_BRIGHTNESS_SETTING, 1,
                 night_brightness_formatter, night_brightness_getlang,
                 night_brightness_setting_changed),
+    INT_SETTING(F_TIME_SETTING | F_BANFROMQS, backlight_day_start,
+                LANG_BACKLIGHT_DAY_START, DEFAULT_BACKLIGHT_DAY_START,
+                "backlight day start", UNIT_MIN, 0, 24 * 60 - 1, 1,
+                backlight_start_formatter, NULL,
+                backlight_start_time_changed),
+    INT_SETTING(F_TIME_SETTING | F_BANFROMQS, backlight_night_start,
+                LANG_BACKLIGHT_NIGHT_START, DEFAULT_BACKLIGHT_NIGHT_START,
+                "backlight night start", UNIT_MIN, 0, 24 * 60 - 1, 1,
+                backlight_start_formatter, NULL,
+                backlight_start_time_changed),
 #else
     INT_SETTING(F_NO_WRAP, brightness, LANG_BRIGHTNESS,
                 DEFAULT_BRIGHTNESS_SETTING, "brightness",UNIT_INT,

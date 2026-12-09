@@ -132,8 +132,7 @@ int backlight_brightness = DEFAULT_BRIGHTNESS_SETTING;
 static void backlight_apply_brightness(int val);
 #endif
 #if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS) && !defined(BOOTLOADER)
-#define BACKLIGHT_DAY_START_MINUTE   (6 * 60)
-#define BACKLIGHT_NIGHT_START_MINUTE (22 * 60)
+#define BACKLIGHT_MINUTES_PER_DAY (24 * 60)
 
 static unsigned int backlight_preview_count;
 static bool backlight_plugin_override;
@@ -142,15 +141,26 @@ static long backlight_next_scheduled_update;
 static int backlight_get_scheduled_brightness(void)
 {
     const struct tm *tm = get_time();
-    int minutes;
+    int minutes, day_start, night_start;
+    bool daytime;
 
     if (!valid_time(tm))
         return global_settings.brightness;
 
     minutes = tm->tm_hour * 60 + tm->tm_min;
-    if ((minutes >= BACKLIGHT_NIGHT_START_MINUTE ||
-         minutes < BACKLIGHT_DAY_START_MINUTE) &&
-        global_settings.night_brightness > 0)
+    day_start = MAX(0, MIN(global_settings.backlight_day_start,
+                           BACKLIGHT_MINUTES_PER_DAY - 1));
+    night_start = MAX(0, MIN(global_settings.backlight_night_start,
+                             BACKLIGHT_MINUTES_PER_DAY - 1));
+
+    if (day_start == night_start)
+        daytime = true;
+    else if (day_start < night_start)
+        daytime = minutes >= day_start && minutes < night_start;
+    else
+        daytime = minutes >= day_start || minutes < night_start;
+
+    if (!daytime && global_settings.night_brightness > 0)
     {
         return global_settings.night_brightness;
     }

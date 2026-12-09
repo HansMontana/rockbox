@@ -39,6 +39,9 @@ int mmc_remove_request(void);
 
 #if CONFIG_RTC
 bool set_time_screen(const char* title, struct tm *tm, bool set_date);
+#if defined(HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS)
+bool set_time_screen_minute(const char* title, struct tm *tm);
+#endif
 #endif
 
 #ifndef WARBLE
@@ -58,4 +61,3 @@ int reset_mapping(void);
 #endif
 
 #endif
-
