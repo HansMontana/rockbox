@@ -198,6 +198,24 @@ static int wps_view_cur_playlist(void)
     return 0;
 }
 
+static bool wps_stop_after_current_track(void)
+{
+    if (!(audio_status() & AUDIO_STATUS_PLAY))
+        return false;
+
+    playlist_set_stop_after_current_track(true);
+    if (playlist_remove_all_tracks(NULL) < 0)
+    {
+        playlist_set_stop_after_current_track(false);
+        splash(HZ*2, ID2P(LANG_PLAYLIST_CONTROL_ACCESS_ERROR));
+        return false;
+    }
+
+    audio_flush_and_reload_tracks();
+    splash(HZ, ID2P(LANG_STOP_AFTER_CURRENT_TRACK));
+    return false;
+}
+
 static void playing_time(void)
 {
     plugin_load(PLUGIN_APPS_DIR"/playing_time.rock", NULL);
@@ -212,6 +230,9 @@ static void view_album_art(void)
 
 MENUITEM_FUNCTION(wps_view_cur_playlist_item, 0, ID2P(LANG_VIEW_DYNAMIC_PLAYLIST),
                   wps_view_cur_playlist, NULL, Icon_NOICON);
+MENUITEM_FUNCTION(stop_after_current_track_item, 0,
+                  ID2P(LANG_STOP_AFTER_CURRENT_TRACK),
+                  wps_stop_after_current_track, NULL, Icon_Playlist);
 MENUITEM_FUNCTION(search_playlist_item, 0, ID2P(LANG_SEARCH_IN_PLAYLIST),
                   search_playlist, NULL, Icon_Playlist);
 MENUITEM_FUNCTION(playlist_save_item, 0, ID2P(LANG_SAVE_DYNAMIC_PLAYLIST),
@@ -220,8 +241,23 @@ MENUITEM_FUNCTION(reshuffle_item, 0, ID2P(LANG_SHUFFLE_PLAYLIST),
                   shuffle_playlist, NULL, Icon_Playlist);
 MENUITEM_FUNCTION(playing_time_item, 0, ID2P(LANG_PLAYING_TIME),
                   playing_time, NULL, Icon_Playlist);
+static int wps_playlist_menu_callback(int action,
+                                      const struct menu_item_ex *this_item,
+                                      struct gui_synclist *this_list)
+{
+    (void)this_list;
+
+    if (action == ACTION_REQUEST_MENUITEM &&
+        this_item == &stop_after_current_track_item &&
+        !(audio_status() & AUDIO_STATUS_PLAY))
+        return ACTION_EXIT_MENUITEM;
+
+    return action;
+}
+
 MAKE_ONPLAYMENU( wps_playlist_menu, ID2P(LANG_CURRENT_PLAYLIST),
-                 NULL, Icon_Playlist,
+                 wps_playlist_menu_callback, Icon_Playlist,
+                 &stop_after_current_track_item,
                  &wps_view_cur_playlist_item, &playlist_save_item,
                  &search_playlist_item, &reshuffle_item, &playing_time_item
                );

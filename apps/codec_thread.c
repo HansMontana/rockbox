@@ -33,6 +33,7 @@
 #include "dsp_core.h"
 #include "metadata.h"
 #include "settings.h"
+#include "playlist.h"
 
 /* Define LOGF_ENABLE to enable logf output in this file */
 /*#define LOGF_ENABLE*/
@@ -442,7 +443,8 @@ static long codec_get_command_callback(intptr_t *param)
 
 static bool codec_loop_track_callback(void)
 {
-    return global_settings.repeat_mode == REPEAT_ONE;
+    return global_settings.repeat_mode == REPEAT_ONE &&
+           !playlist_stop_after_current_track_active();
 }
 
 void codec_strip_filesize_callback(off_t size)

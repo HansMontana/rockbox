@@ -177,6 +177,7 @@
 
 static struct playlist_info current_playlist;
 static struct playlist_info on_disk_playlist;
+static volatile bool stop_after_current_track;
 
 /* playlist elapsed percent function from skin_tokens.c */
 extern void wps_playlist_percent_prepare(void);
@@ -1728,7 +1729,8 @@ static int get_next_index(const struct playlist_info* playlist, int steps,
         return -1;
 
     if (repeat_mode == -1)
-        repeat_mode = global_settings.repeat_mode;
+        repeat_mode = stop_after_current_track ? REPEAT_OFF :
+                      global_settings.repeat_mode;
 
     if (repeat_mode == REPEAT_SHUFFLE && playlist->amount <= 1)
     {
@@ -2159,7 +2161,8 @@ bool playlist_check(int steps)
     struct playlist_info* playlist = &current_playlist;
 
     /* always allow folder navigation */
-    if (global_settings.next_folder && playlist_allow_dirplay(playlist))
+    if (!stop_after_current_track && global_settings.next_folder &&
+        playlist_allow_dirplay(playlist))
         return true;
 
     int index = get_next_index(playlist, steps, -1);
@@ -2967,7 +2970,10 @@ int playlist_next(int steps)
     playlist_write_lock(playlist);
 
     int index;
-    int repeat_mode = global_settings.repeat_mode;
+    /* Queued-track removal below can reduce steps before we use it. */
+    bool advance = steps > 0;
+    bool stop_after = stop_after_current_track;
+    int repeat_mode = stop_after ? REPEAT_OFF : global_settings.repeat_mode;
     if (repeat_mode == REPEAT_ONE)
     {
         if (is_manual_skip())
@@ -3013,7 +3019,8 @@ int playlist_next(int steps)
             playlist->index = 0;
             index = 0;
         }
-        else if (global_settings.next_folder && playlist_allow_dirplay(playlist))
+        else if (!stop_after && global_settings.next_folder &&
+                 playlist_allow_dirplay(playlist))
         {
             /* we switch playlists here */
             index = create_and_play_dir(steps, true);
@@ -3022,10 +3029,14 @@ int playlist_next(int steps)
                 playlist->index = index;
             }
         }
+        if (stop_after && advance)
+            stop_after_current_track = false;
         goto out;
     }
 
     playlist->index = index;
+    if (stop_after && advance)
+        stop_after_current_track = false;
 
     if (playlist->last_insert_pos >= 0 && steps > 0)
     {
@@ -3161,6 +3172,16 @@ int playlist_remove_all_tracks(struct playlist_info *playlist)
     playlist_write_unlock(playlist);
     dc_thread_start(playlist, false);
     return result;
+}
+
+void playlist_set_stop_after_current_track(bool enable)
+{
+    stop_after_current_track = enable;
+}
+
+bool playlist_stop_after_current_track_active(void)
+{
+    return stop_after_current_track;
 }
 
 /* playlist_resume helper function
@@ -3827,6 +3848,8 @@ void playlist_start(int start_index, unsigned long elapsed,
                     unsigned long offset)
 {
     struct playlist_info* playlist = &current_playlist;
+
+    stop_after_current_track = false;
 
     playlist_write_lock(playlist);
 

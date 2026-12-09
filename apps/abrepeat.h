@@ -57,6 +57,8 @@ static inline void ab_dummy_voidfn(void){}
 
 #include "settings.h"
 
+bool playlist_stop_after_current_track_active(void);
+
 bool ab_before_A_marker(unsigned int song_position);
 bool ab_after_A_marker(unsigned int song_position);
 void ab_jump_to_A_marker(void);
@@ -75,7 +77,8 @@ extern unsigned int ab_B_marker;
 
 static inline bool ab_repeat_mode_enabled(void)
 {
-    return global_settings.repeat_mode == REPEAT_AB;
+    return global_settings.repeat_mode == REPEAT_AB &&
+           !playlist_stop_after_current_track_active();
 }
 
 static inline bool ab_reached_B_marker(unsigned int song_position)

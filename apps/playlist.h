@@ -187,4 +187,8 @@ int playlist_directory_tracksearch(const char* dirname, bool recurse,
                                    void* context);
 int playlist_remove_all_tracks(struct playlist_info *playlist);
 
+/* Stop advancing the current playlist after the currently playing track. */
+void playlist_set_stop_after_current_track(bool enable);
+bool playlist_stop_after_current_track_active(void);
+
 #endif /* __PLAYLIST_H__ */

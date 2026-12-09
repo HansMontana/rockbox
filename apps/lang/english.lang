@@ -6419,6 +6419,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_STOP_AFTER_CURRENT_TRACK
+  desc: WPS context-menu action to stop playback after the currently playing track
+  user: core
+  <source>
+    *: "Stop After Current Track"
+  </source>
+  <dest>
+    *: "Stop After Current Track"
+  </dest>
+  <voice>
+    *: "Stop After Current Track"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_MENU_SET_RATING
   desc: Set the rating of a file in the wps context menu
   user: core
