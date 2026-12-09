@@ -12817,3 +12817,37 @@
     ipodmini2g: "Igual que de dia"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_BACKLIGHT_DAY_START
+  desc: start time for daytime backlight brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Start of Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Inici del dia"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Inici del dia"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BACKLIGHT_NIGHT_START
+  desc: start time for nighttime backlight brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Start of Night"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Inici de la nit"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Inici de la nit"
+  </voice>
+</phrase>

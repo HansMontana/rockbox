@@ -17294,3 +17294,37 @@
     ipodmini2g: "주간과 동일"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_BACKLIGHT_DAY_START
+  desc: start time for daytime backlight brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Start of Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "낮 시작 시간"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "낮 시작 시간"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BACKLIGHT_NIGHT_START
+  desc: start time for nighttime backlight brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Start of Night"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "밤 시작 시간"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "밤 시작 시간"
+  </voice>
+</phrase>

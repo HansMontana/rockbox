@@ -14518,3 +14518,37 @@
     ipodmini2g: "Stejné jako ve dne"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_BACKLIGHT_DAY_START
+  desc: start time for daytime backlight brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Start of Day"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Začátek dne"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Začátek dne"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BACKLIGHT_NIGHT_START
+  desc: start time for nighttime backlight brightness
+  user: core
+  <source>
+    *: none
+    ipodmini2g: "Start of Night"
+  </source>
+  <dest>
+    *: none
+    ipodmini2g: "Začátek noci"
+  </dest>
+  <voice>
+    *: none
+    ipodmini2g: "Začátek noci"
+  </voice>
+</phrase>
