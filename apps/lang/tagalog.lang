@@ -7882,6 +7882,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_STOP_AFTER_CURRENT_TRACK
+  desc: WPS context-menu action to stop playback after the currently playing track
+  user: core
+  <source>
+    *: "Stop After Current Track"
+  </source>
+  <dest>
+    *: "Huminto pagkatapos ng kasalukuyang track"
+  </dest>
+  <voice>
+    *: "Huminto pagkatapos ng kasalukuyang track"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_SAVE_DYNAMIC_PLAYLIST
   desc: in playlist menu.
   user: core

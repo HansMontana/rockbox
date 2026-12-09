@@ -5703,6 +5703,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_STOP_AFTER_CURRENT_TRACK
+  desc: WPS context-menu action to stop playback after the currently playing track
+  user: core
+  <source>
+    *: "Stop After Current Track"
+  </source>
+  <dest>
+    *: "Зупинити після поточного треку"
+  </dest>
+  <voice>
+    *: "Зупинити після поточного треку"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_SAVE_DYNAMIC_PLAYLIST
   desc: in playlist menu.
   user: core

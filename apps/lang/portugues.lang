@@ -1030,6 +1030,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_STOP_AFTER_CURRENT_TRACK
+  desc: WPS context-menu action to stop playback after the currently playing track
+  user: core
+  <source>
+    *: "Stop After Current Track"
+  </source>
+  <dest>
+    *: "Parar após a faixa atual"
+  </dest>
+  <voice>
+    *: "Parar após a faixa atual"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_SAVE_DYNAMIC_PLAYLIST
   desc: in playlist menu.
   user: core
