@@ -203,6 +203,9 @@ static bool wps_stop_after_current_track(void)
     if (!(audio_status() & AUDIO_STATUS_PLAY))
         return false;
 
+    if (!yesno_pop_confirm(ID2P(LANG_STOP_AFTER_CURRENT_TRACK)))
+        return false;
+
     playlist_set_stop_after_current_track(true);
     if (playlist_remove_all_tracks(NULL) < 0)
     {
@@ -257,8 +260,8 @@ static int wps_playlist_menu_callback(int action,
 
 MAKE_ONPLAYMENU( wps_playlist_menu, ID2P(LANG_CURRENT_PLAYLIST),
                  wps_playlist_menu_callback, Icon_Playlist,
-                 &stop_after_current_track_item,
-                 &wps_view_cur_playlist_item, &playlist_save_item,
+                 &wps_view_cur_playlist_item,
+                 &stop_after_current_track_item, &playlist_save_item,
                  &search_playlist_item, &reshuffle_item, &playing_time_item
                );
 
