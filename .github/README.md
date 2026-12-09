@@ -6,6 +6,8 @@ This is not an official Rockbox distribution.
 
 **Development disclosure:** This project is developed with AI-assisted tools, including [OpenCode](https://github.com/anomalyco/opencode) and [GitHub Copilot](https://github.com/features/copilot). The human project author remains responsible for the project’s direction, review, and published changes.
 
+**Translation note:** Language strings added by this fork are machine/LLM-translated and may sound unnatural or out of place. English is the reference text; corrections are welcome.
+
 ## Fork-specific changes
 
 - **Adjustable backlight brightness:** adds a 1–100 brightness setting for the iPod mini 2G, using Rockbox's software PWM backlight fading.
