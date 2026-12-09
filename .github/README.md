@@ -9,7 +9,7 @@ This is not an official Rockbox distribution.
 ## Fork-specific changes
 
 - **Adjustable backlight brightness:** adds a 1–100 brightness setting for the iPod mini 2G, using Rockbox's software PWM backlight fading.
-- **Scheduled day/night brightness:** adds Day Brightness and Night Brightness settings. The day value applies from 06:00 to 21:59; the night value applies from 22:00 to 05:59. Night brightness defaults to **Same as Day** for existing configurations and can be set independently. If the clock is invalid, day brightness is used.
+- **Scheduled day/night brightness:** adds Day Brightness and Night Brightness settings with configurable Start of Day and Start of Night times (default 06:00 and 22:00). The day period runs from Start of Day up to Start of Night, including schedules that cross midnight. Equal start times use day brightness all day. Night brightness defaults to **Same as Day** for existing configurations and can be set independently. If the clock is invalid, day brightness is used.
 - **Tagcache update marker:** external tools can [request a database update](tagcache-marker.md) by creating `/.rockbox/tagcache_update.pending`.
 - **Firmware identification:** default fork version generation includes `-hans-` in the version string. A build that explicitly sets `VERSION` can override it.
 
