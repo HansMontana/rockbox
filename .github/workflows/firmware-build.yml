@@ -2,7 +2,11 @@ name: iPod mini 2G firmware
 
 on:
   push:
+    branches-ignore:
+      - 'automation/upstream-sync-conflict'
+      - 'automation/upstream-sync-conflict-*'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -15,11 +19,15 @@ concurrency:
 jobs:
   simulator-regression:
     name: Simulator regression checks
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Test upstream integration branch preparation
+        run: python3 .github/scripts/test-prepare-upstream-sync.py
 
       - name: Install host build and test dependencies
         run: |
@@ -46,6 +54,7 @@ jobs:
 
   build:
     name: Build ipodmini2g
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
 

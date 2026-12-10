@@ -2,7 +2,7 @@ name: Monthly upstream integration
 
 on:
   schedule:
-    - cron: '37 6 1 * *'
+    - cron: '37 6 15 * *'
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/Rockbox/rockbox.git
 
-      - name: Merge upstream master into integration branch
+      - name: Prepare upstream integration branch
         id: sync
         env:
           BASE_BRANCH: master
@@ -44,30 +44,66 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_BRANCH: master
-          SYNC_BRANCH: automation/upstream-sync
+          PR_BRANCH: ${{ steps.sync.outputs.pr_branch }}
+          SYNC_STATUS: ${{ steps.sync.outputs.sync_status }}
+          CONFLICT_FILES: ${{ steps.sync.outputs.conflict_files }}
+          CONFLICT_BRANCH_UPDATED: ${{ steps.sync.outputs.conflict_branch_updated }}
         run: |
-          title="Merge upstream Rockbox master"
+          if [ "$SYNC_STATUS" = conflict ]; then
+            title="Upstream integration needs conflict resolution"
+            body=$(printf '%s\n' \
+              "This draft PR surfaces upstream Rockbox master changes that could not be merged automatically into this fork." \
+              "" \
+              "Conflicting paths: ${CONFLICT_FILES:-unknown}" \
+              "" \
+              "To resolve: check out this PR's branch, merge this fork's master into it, resolve the conflicts, and push. Keep this PR in draft until it is resolved; firmware CI is not requested while it remains a draft.")
+            if [ "$CONFLICT_BRANCH_UPDATED" != true ]; then
+              body="$body"$'\n\n'"The existing conflict branch contains manual work and was left untouched. Its upstream diff may need updating during conflict resolution."
+            fi
+          else
+            title="Merge upstream Rockbox master"
+            body="This PR merges the latest Rockbox/rockbox master into this fork's master. Review the upstream changes and CI results before merging. This PR is never merged automatically."
+          fi
+
           pr_number=$(gh pr list \
             --repo "$GITHUB_REPOSITORY" \
-            --head "$SYNC_BRANCH" \
+            --head "$PR_BRANCH" \
             --base "$BASE_BRANCH" \
             --state open \
             --json number \
             --jq '.[0].number // empty')
 
           if [ -n "$pr_number" ]; then
-            gh pr edit "$pr_number" --title "$title"
+            gh pr edit "$pr_number" --title "$title" --body "$body"
+            is_draft=$(gh pr view "$pr_number" \
+              --repo "$GITHUB_REPOSITORY" \
+              --json isDraft \
+              --jq '.isDraft')
+            if [ "$SYNC_STATUS" = conflict ] && [ "$is_draft" != true ]; then
+              gh pr ready "$pr_number" --repo "$GITHUB_REPOSITORY" --undo
+            elif [ "$SYNC_STATUS" = ready ] && [ "$is_draft" = true ]; then
+              gh pr ready "$pr_number" --repo "$GITHUB_REPOSITORY"
+            fi
           else
+            draft_flag=()
+            if [ "$SYNC_STATUS" = conflict ]; then
+              draft_flag=(--draft)
+            fi
             gh pr create \
               --repo "$GITHUB_REPOSITORY" \
-              --head "$SYNC_BRANCH" \
+              --head "$PR_BRANCH" \
               --base "$BASE_BRANCH" \
               --title "$title" \
-              --body "This PR merges the latest Rockbox/rockbox master into this fork's master. Review the upstream changes and CI results before merging. Conflicts stop automation for manual resolution; this PR is never merged automatically."
+              --body "$body" \
+              "${draft_flag[@]}"
           fi
 
-          # Pushes made with GITHUB_TOKEN do not trigger push or pull_request
-          # workflows, so explicitly request the firmware build for this branch.
-          gh workflow run firmware-build.yml \
-            --repo "$GITHUB_REPOSITORY" \
-            --ref "$SYNC_BRANCH"
+          if [ "$SYNC_STATUS" = ready ]; then
+            # Pushes made with GITHUB_TOKEN do not trigger push or pull_request
+            # workflows, so explicitly request the firmware build for this branch.
+            gh workflow run firmware-build.yml \
+              --repo "$GITHUB_REPOSITORY" \
+              --ref "$PR_BRANCH"
+          else
+            echo "::notice::Conflict draft PR created or updated; resolve it before requesting firmware CI."
+          fi
