@@ -89,13 +89,16 @@ jobs:
             if [ "$SYNC_STATUS" = conflict ]; then
               draft_flag=(--draft)
             fi
-            gh pr create \
+            if ! gh pr create \
               --repo "$GITHUB_REPOSITORY" \
               --head "$PR_BRANCH" \
               --base "$BASE_BRANCH" \
               --title "$title" \
               --body "$body" \
-              "${draft_flag[@]}"
+              "${draft_flag[@]}"; then
+              echo "::error::PR creation failed. If Actions is not permitted to create pull requests, enable 'Allow GitHub Actions to create and approve pull requests' under Settings > Actions > General > Workflow permissions; see .github/README.md."
+              exit 1
+            fi
           fi
 
           if [ "$SYNC_STATUS" = ready ]; then

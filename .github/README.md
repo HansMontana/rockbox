@@ -59,6 +59,12 @@ The version remains visible by default. Omit the option or set it to `0` to show
 
 For fork release naming, artifact checks, and rollback, see [Releasing](releasing.md).
 
+## Monthly upstream integration
+
+The monthly integration workflow uses `GITHUB_TOKEN` to create or update an upstream PR. A repository administrator must enable **Allow GitHub Actions to create and approve pull requests** under **Settings → Actions → General → Workflow permissions**. An organization or enterprise policy may prevent changing this setting. See [GitHub's Actions settings documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#preventing-github-actions-from-creating-or-approving-pull-requests).
+
+If PR creation failed because this setting was disabled, enable it and rerun **Monthly upstream integration** from the Actions tab. The prepared branch is reused; review the resulting PR and its CI before merging.
+
 ## Upstream and licensing
 
 - [Rockbox website](https://www.rockbox.org/)

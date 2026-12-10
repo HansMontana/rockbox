@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import textwrap
 
 
 SCRIPT = Path(__file__).with_name("prepare-upstream-sync.sh").resolve()
@@ -291,9 +292,60 @@ def test_merged_conflict_candidate_uses_fresh_branch():
                    new_ref).stdout.strip() == resolved_new_tip
 
 
+def test_pr_creation_and_permission_failure():
+    workflow = SCRIPT.parent.parent / "workflows" / "upstream-sync.yml"
+    step = workflow.read_text().split(
+        "      - name: Create or update integration PR and request CI\n", 1
+    )[1].split("        run: |\n", 1)[1]
+    script = textwrap.dedent(step)
+    mock_gh = """
+gh() {
+    printf '%s\\n' "$*" >> "$GH_CALLS"
+    case "$1 $2" in
+        'pr list') ;;
+        'pr create') if [ "$GH_FAIL" = true ]; then
+            echo 'GitHub Actions is not permitted to create or approve pull requests' >&2
+            return 1
+        fi ;;
+    esac
+}
+"""
+    with tempfile.TemporaryDirectory(prefix="rockbox-upstream-pr-") as temp:
+        calls = Path(temp) / "calls"
+        env = os.environ.copy()
+        env.update(
+            GITHUB_REPOSITORY="example/fork",
+            BASE_BRANCH="master",
+            PR_BRANCH=SYNC_BRANCH,
+            CONFLICT_FILES="",
+            CONFLICT_BRANCH_UPDATED="",
+            GH_CALLS=str(calls),
+        )
+        for status, fail in (("ready", "true"), ("ready", "false"),
+                             ("conflict", "false")):
+            calls.write_text("")
+            env.update(SYNC_STATUS=status, GH_FAIL=fail)
+            result = subprocess.run(
+                ["bash", "-e", "-c", mock_gh + script], env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            commands = calls.read_text()
+            assert "pr create " in commands, commands
+            if fail == "true":
+                assert result.returncode != 0, result
+                assert "not permitted" in result.stderr, result.stderr
+                assert "Settings > Actions > General" in result.stdout, result.stdout
+                assert "workflow run" not in commands, commands
+            else:
+                assert result.returncode == 0, result.stderr
+                assert ("--draft" in commands) == (status == "conflict"), commands
+                assert ("workflow run" in commands) == (status == "ready"), commands
+
+
 if __name__ == "__main__":
     test_conflict_candidate_and_manual_work_preservation()
     test_resolved_conflict_candidate_stays_ready()
     test_merged_conflict_candidate_uses_fresh_branch()
     test_successful_integration_branch()
+    test_pr_creation_and_permission_failure()
     print("Upstream sync conflict and success paths passed")
