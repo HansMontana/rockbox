@@ -262,6 +262,34 @@ def test_merged_conflict_candidate_uses_fresh_branch():
         assert git(None, "--git-dir", str(origin), "rev-parse",
                    conflict_ref).stdout.strip() == resolved_tip
 
+        # A manually resolved SHA-specific candidate should remain ready on
+        # later runs instead of being downgraded back to a conflict draft.
+        merge = git(integration, "merge", "--no-edit", "--no-ff", "origin/master",
+                    check=False)
+        assert merge.returncode != 0, merge.stdout + merge.stderr
+        (integration / "apps" / "tagcache.c").write_text(
+            "base\nfork and upstream changes resolved again\n"
+        )
+        git(integration, "add", "apps/tagcache.c")
+        git(integration, "commit", "--quiet", "-m", "resolve newer upstream conflict")
+        git(integration, "push", "--quiet", "origin", f"HEAD:{new_branch}")
+        resolved_new_tip = git(integration, "rev-parse", "HEAD").stdout.strip()
+
+        output.unlink()
+        result = subprocess.run(
+            ["bash", str(SCRIPT)], cwd=integration,
+            env=script_env(output, summary),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        if result.returncode:
+            raise AssertionError(f"resolved sync failed:\n{result.stdout}{result.stderr}")
+        outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+        assert outputs["sync_status"] == "ready", outputs
+        assert outputs["pr_branch"] == new_branch, outputs
+        assert outputs["conflict_branch_updated"] == "false", outputs
+        assert git(None, "--git-dir", str(origin), "rev-parse",
+                   new_ref).stdout.strip() == resolved_new_tip
+
 
 if __name__ == "__main__":
     test_conflict_candidate_and_manual_work_preservation()
