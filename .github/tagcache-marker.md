@@ -18,9 +18,9 @@ skipped. A manually requested update can also consume an existing marker.
 
 After the build reports success and the commit is not delayed, Rockbox attempts
 to remove the marker. Removal acknowledges that narrow condition only: the
-deleted-file reference check is also attempted, but its result does not govern
-marker removal. Absence of the marker is not a general database health or
-durability guarantee.
+deleted-file reference check is attempted before the build, but its result
+does not govern marker removal. Absence of the marker is not a general database
+health or durability guarantee.
 
 If the build reports failure or the commit is delayed, Rockbox leaves the
 marker in place. If removal fails, it remains present as well. A later startup,
