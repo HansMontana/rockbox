@@ -3395,6 +3395,9 @@ static bool commit(void)
 #ifdef HAVE_TC_RAMCACHE
     bool ramcache_buffer_stolen = false;
 #endif
+#if !defined(__PCTOOL__) && !defined(PLUGIN)
+    bool tempbuf_allocated = false;
+#endif
     logf("committing tagcache");
 
     while (write_lock)
@@ -3474,6 +3477,14 @@ static bool commit(void)
         ramcache_buffer_stolen = true;
     }
 #endif /* HAVE_TC_RAMCACHE */
+
+#if !defined(__PCTOOL__) && !defined(PLUGIN)
+    if (tempbuf_size == 0)
+    {
+        allocate_tempbuf();
+        tempbuf_allocated = tempbuf_size > 0;
+    }
+#endif
 
 #if defined(PLUGIN)
     if (tempbuf_size == 0)
@@ -3577,6 +3588,10 @@ static bool commit(void)
     } /*!USR_CANCEL*/
 
 commit_error:
+#if !defined(__PCTOOL__) && !defined(PLUGIN)
+    if (tempbuf_allocated)
+        free_tempbuf();
+#endif
 #ifdef HAVE_TC_RAMCACHE
     if (ramcache_buffer_stolen)
     {

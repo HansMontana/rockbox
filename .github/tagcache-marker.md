@@ -46,6 +46,6 @@ Use the actual build directory names. The check needs Python 3 and a simulator
 with SDL's dummy video and audio drivers. It creates a synthetic WAV and a
 temporary simulator disk, checks that a delayed commit retains the marker,
 then restarts without the delay and checks marker removal and the new filename
-in the database. It enables TagCache RAM caching because the simulator has no
-directory cache to supply commit memory. This does not test USB reconnect,
-physical-device timing, or power-loss durability.
+in the database. It enables TagCache RAM caching; the simulator has no directory
+cache, so commits use a temporary allocation instead. This does not test USB
+reconnect, physical-device timing, or power-loss durability.
