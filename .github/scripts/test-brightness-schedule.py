@@ -244,7 +244,7 @@ def run_preview_override_case(simulator, root, shim):
         "commands", "silent",
         "if $stage == 0",
         "  set $stage = 1",
-        "  call settings_backlight_preview_begin()",
+        "  call settings_backlight_preview_begin(find_setting(&global_settings.brightness))",
         "  call backlight_set_brightness(60)",
         "  continue",
         "end",
