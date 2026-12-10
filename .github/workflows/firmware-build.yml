@@ -8,13 +8,19 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: Build and prepare a draft release with an automatic version
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: firmware-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.create_release && format('firmware-release-{0}', github.repository) || format('firmware-build-{0}', github.ref) }}
+  cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.create_release) }}
 
 jobs:
   simulator-regression:
@@ -28,6 +34,9 @@ jobs:
 
       - name: Test upstream integration branch preparation
         run: python3 .github/scripts/test-prepare-upstream-sync.py
+
+      - name: Test automatic release tag allocation
+        run: python3 .github/scripts/test-release-tag.py
 
       - name: Install host build and test dependencies
         run: |
@@ -57,10 +66,27 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    outputs:
+      release_tag: ${{ steps.release-tag.outputs.tag }}
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Fetch existing fork release tags
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.create_release }}
+        run: git fetch --force origin 'refs/tags/hans-*:refs/tags/hans-*'
+
+      - name: Choose release version
+        id: release-tag
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.create_release }}
+        run: |
+          tag=$(python3 .github/scripts/release_tag.py \
+            --date "$(date -u +%Y.%m.%d)" \
+            --run-id "$GITHUB_RUN_ID" \
+            --source-sha "$GITHUB_SHA")
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+          printf 'Release version: %s\n' "$tag"
 
       - name: Install toolchain prerequisites
         run: |
@@ -107,9 +133,35 @@ jobs:
           ../tools/configure --target=ipodmini2g --type=n
 
       - name: Build firmware and install package
+        env:
+          RELEASE_VERSION: ${{ steps.release-tag.outputs.tag }}
         run: |
-          make -C build-ipodmini2g-ci -j2
-          make -C build-ipodmini2g-ci zip
+          version_args=()
+          if [ -n "$RELEASE_VERSION" ]; then
+            version_args=("VERSION=$RELEASE_VERSION")
+          fi
+          make -C build-ipodmini2g-ci -j2 "${version_args[@]}"
+          make -C build-ipodmini2g-ci zip "${version_args[@]}"
+
+          unzip -t build-ipodmini2g-ci/rockbox.zip
+          unzip -p build-ipodmini2g-ci/rockbox.zip .rockbox/rockbox.ipod \
+            | cmp - build-ipodmini2g-ci/rockbox.ipod
+
+          if [ -n "$RELEASE_VERSION" ]; then
+            info_version=$(awk -F ': ' '$1 == "Version" { print $2 }' \
+              build-ipodmini2g-ci/rockbox-info.txt)
+            if [ "$info_version" != "$RELEASE_VERSION" ]; then
+              printf 'rockbox-info.txt reports version %s, expected %s\n' \
+                "$info_version" "$RELEASE_VERSION" >&2
+              exit 1
+            fi
+          fi
+
+          (
+            cd build-ipodmini2g-ci
+            sha256sum rockbox.ipod rockbox.zip rockbox-info.txt > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
@@ -119,5 +171,100 @@ jobs:
             build-ipodmini2g-ci/rockbox.ipod
             build-ipodmini2g-ci/rockbox.zip
             build-ipodmini2g-ci/rockbox-info.txt
+            build-ipodmini2g-ci/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    name: Create draft firmware release
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.create_release }}
+    needs: [simulator-regression, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Download firmware artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: ipodmini2g-${{ github.sha }}
+          path: release-assets
+
+      - name: Verify downloaded artifacts
+        run: |
+          cd release-assets
+          sha256sum -c SHA256SUMS
+          unzip -t rockbox.zip
+          unzip -p rockbox.zip .rockbox/rockbox.ipod | cmp - rockbox.ipod
+
+      - name: Create tag and draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          if [ -z "$RELEASE_TAG" ]; then
+            echo "Release version was not assigned by the build job." >&2
+            exit 1
+          fi
+
+          tag_subject="Rockbox release run=$GITHUB_RUN_ID commit=$GITHUB_SHA"
+          if git ls-remote --exit-code --refs origin "refs/tags/$RELEASE_TAG" \
+            >/dev/null 2>&1; then
+            git fetch --force origin \
+              "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+            existing_commit=$(git rev-parse "$RELEASE_TAG^{commit}")
+            existing_subject=$(git for-each-ref \
+              --format='%(contents:subject)' "refs/tags/$RELEASE_TAG")
+            if [ "$existing_commit" != "$GITHUB_SHA" ] \
+              || [ "$existing_subject" != "$tag_subject" ]; then
+              echo "Tag $RELEASE_TAG exists but is not owned by this release run." >&2
+              exit 1
+            fi
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email \
+              "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$RELEASE_TAG" "$GITHUB_SHA" -m "$tag_subject"
+            git push origin "$RELEASE_TAG"
+          fi
+
+          run_marker="<!-- rockbox-release-run=$GITHUB_RUN_ID -->"
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes_file" <<EOF
+          # $RELEASE_TAG
+
+          - Firmware version: \`$RELEASE_TAG\`
+          - Source commit: [$GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)
+          - Target: iPod mini (2nd generation)
+          - ARM toolchain: \`arm-elf-eabi-gcc 9.5.0\`
+          - Simulator regression checks: passed
+          - Firmware build and artifact checks: passed
+          - Physical-device testing: not performed by this workflow
+          - Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          $run_marker
+          EOF
+
+          release_json="$RUNNER_TEMP/existing-release.json"
+          if gh release view "$RELEASE_TAG" --json isDraft,body \
+            > "$release_json" 2>/dev/null; then
+            if ! jq -e --arg marker "$run_marker" \
+              '.isDraft and (.body | contains($marker))' \
+              "$release_json" >/dev/null; then
+              echo "Refusing to modify an unrelated or published release." >&2
+              exit 1
+            fi
+            gh release edit "$RELEASE_TAG" --title "$RELEASE_TAG"
+          else
+            gh release create "$RELEASE_TAG" --draft --verify-tag \
+              --title "$RELEASE_TAG" --notes-file "$notes_file"
+          fi
+
+          gh release upload "$RELEASE_TAG" \
+            release-assets/rockbox.ipod \
+            release-assets/rockbox.zip \
+            release-assets/rockbox-info.txt \
+            release-assets/SHA256SUMS \
+            --clobber
