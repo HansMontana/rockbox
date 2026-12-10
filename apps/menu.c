@@ -395,7 +395,7 @@ void do_setting_screen(const struct settings_list *setting, const char * title,
         setting->setting == &global_settings.brightness ||
         setting->setting == &global_settings.night_brightness;
     if (backlight_preview)
-        settings_backlight_preview_begin();
+        settings_backlight_preview_begin(setting);
 #endif
     option_screen((struct settings_list *)setting, parent,
                   setting->flags&F_TEMPVAR, (char*)title);
