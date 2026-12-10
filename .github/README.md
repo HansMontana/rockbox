@@ -32,6 +32,21 @@ make zip
 
 The resulting `rockbox.zip` can be installed using the usual Rockbox installation procedure. See the [upstream manual](https://www.rockbox.org/manual.shtml) for device installation guidance.
 
+### Custom startup splash
+
+For `ipodmini2g` firmware and simulator builds, an optional BMP can replace the startup Rockbox logo. From the out-of-tree build directory, run:
+
+```sh
+make CUSTOM_SPLASH="/path/to/custom splash.bmp"
+make zip CUSTOM_SPLASH="/path/to/custom splash.bmp"
+```
+
+The option is rejected for other targets and bootloader builds.
+
+The input must be an uncompressed BMP supported by `bmp2rb`, with dimensions exactly **138×46** pixels. Common 1-, 4-, 8-, 16-, 24-, and 32-bit BMPs are supported; the input does not need to be 2-bit. The existing converter maps it to the iPod mini 2G's native four-level grayscale format. Images are not resized or cropped.
+
+Supply `CUSTOM_SPLASH` on each build invocation that should use the custom image. Omitting it, or setting it to an empty value, restores the original Rockbox splash on the next build. The image is embedded in the resulting firmware binary, so keeping its source outside this repository does not prevent it from being included in firmware you distribute.
+
 For fork release naming, artifact checks, and rollback, see [Releasing](releasing.md).
 
 ## Upstream and licensing
