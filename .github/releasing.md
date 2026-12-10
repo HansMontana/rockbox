@@ -1,41 +1,34 @@
 # Releasing
 
-Fork releases use date-based tags such as `hans-2026.12.08`. If more than one
-release is made on the same day, use `hans-2026.12.08.2` for the second and
-increment the final number for subsequent releases. These tags identify fork
+Fork releases use date-based tags such as `hans-2026.12.08`. The firmware
+workflow assigns the first tag for a UTC date automatically; subsequent
+releases on that date use `.2`, `.3`, and so on. These tags identify fork
 releases; they do not replace upstream Rockbox tags.
 
-The firmware's default version remains `<commit>[M]-hans-YYMMDD`. The `M`
-indicates tracked modifications when the version was generated. The release tag
-and device-visible version need not be identical: record the full commit hash
-alongside the release. Explicitly setting `VERSION` overrides the default.
+Ordinary builds retain the default firmware version `<commit>[M]-hans-YYMMDD`.
+The `M` indicates tracked modifications when the version was generated. Release
+builds set `VERSION` to the automatically assigned tag, so the device-visible
+version matches the GitHub Release tag. The full source commit is recorded in
+the draft release notes.
 
-## Prepare artifacts
+## Prepare a draft release
 
-1. Select the intended commit and review `git status --short`, including
-   untracked files. Use a clean checkout and record `git rev-parse HEAD`.
-   Review the relevant changes and complete appropriate tests before release.
-   Confirm that the simulator regression checks in GitHub Actions passed for
-   the intended commit. If a check fails or cannot run, resolve the test or CI
-   configuration issue before release.
-2. Use the documented ARM `arm-elf-eabi` toolchain and record its version.
-   Configure a fresh out-of-tree `ipodmini2g` build as described in the
-   [README](README.md), then run `make` and `make zip`.
-3. Check `rockbox-info.txt` for the expected target, firmware version, and
-   toolchain. Check that `rockbox.ipod` and `rockbox.zip` are present, that the
-   ZIP passes `unzip -t rockbox.zip`, and that its `.rockbox/rockbox.ipod`
-   matches the standalone binary. For example, from the build directory:
+1. Review the intended source commit and its CI results. In GitHub Actions, run
+   **iPod mini 2G firmware** using the branch or ref to release and select
+   **Create draft release**. Do not enter a version; the workflow assigns the
+   next date-based tag using the UTC date.
+2. The workflow builds the firmware with that tag as its device-visible
+   version, runs the simulator regression checks, verifies the ZIP and embedded
+   firmware binary, and generates `SHA256SUMS`. It creates no tag or draft if a
+   required check fails.
+3. After successful checks, the workflow creates an annotated tag at the exact
+   source commit and a draft GitHub Release containing `rockbox.ipod`,
+   `rockbox.zip`, `rockbox-info.txt`, and `SHA256SUMS`. Review the generated
+   notes and add any physical-device test results before publishing.
 
-   ```sh
-   unzip -p rockbox.zip .rockbox/rockbox.ipod | cmp - rockbox.ipod
-   sha256sum rockbox.ipod rockbox.zip rockbox-info.txt > SHA256SUMS
-   sha256sum -c SHA256SUMS
-   ```
-
-4. Record the full commit, toolchain, and checks actually performed in the
-   release notes. Distinguish a build from simulator and physical-device tests.
-   Create the chosen tag at that commit and publish the artifacts and checksum
-   file only when the release is intended.
+If the run fails after creating the tag, rerun that same workflow run so it
+reuses its assigned tag. The workflow updates only a draft created by that run;
+it will not move a tag or modify a published release.
 
 The checksum lets recipients check artifact integrity; it does not prove that
 the firmware works on a device. These steps provide traceability and a
