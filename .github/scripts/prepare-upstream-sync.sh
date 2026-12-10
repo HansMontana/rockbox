@@ -26,8 +26,6 @@ publish_conflict_candidate() {
     local conflict_ref
     local branch_updated=true
 
-    echo "::warning::$reason Conflicting paths: ${conflicts:-unknown}"
-
     # A resolved conflict branch may have been merged into fork master. Keep
     # that history intact and use a new candidate branch for this upstream tip.
     if git ls-remote --exit-code --heads "$fork_remote" \
@@ -43,6 +41,18 @@ publish_conflict_candidate() {
     if git ls-remote --exit-code --heads "$fork_remote" \
             "refs/heads/$candidate_branch" >/dev/null 2>&1; then
         git fetch "$fork_remote" "refs/heads/$candidate_branch:$conflict_ref"
+        if git merge-base --is-ancestor "$fork_ref" "$conflict_ref" \
+                && git merge-base --is-ancestor "$upstream_ref" "$conflict_ref"; then
+            echo "::notice::Existing $candidate_branch contains the current fork and upstream tips; preserving its resolved state."
+            write_output needs_pr true
+            write_output sync_status ready
+            write_output pr_branch "$candidate_branch"
+            write_output conflict_files "$conflicts"
+            write_output conflict_branch_updated false
+            return 0
+        fi
+
+        echo "::warning::$reason Conflicting paths: ${conflicts:-unknown}"
         if git merge-base --is-ancestor "$conflict_ref" "$upstream_ref"; then
             git switch --force-create "$candidate_branch" "$upstream_ref"
             git push "$fork_remote" "refs/heads/$candidate_branch"
@@ -52,6 +62,7 @@ publish_conflict_candidate() {
             branch_updated=false
         fi
     else
+        echo "::warning::$reason Conflicting paths: ${conflicts:-unknown}"
         git switch --force-create "$candidate_branch" "$upstream_ref"
         git push "$fork_remote" "refs/heads/$candidate_branch"
     fi

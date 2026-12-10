@@ -156,6 +156,41 @@ def test_conflict_candidate_and_manual_work_preservation():
                    conflict_ref).stdout.strip() == manual_tip
 
 
+def test_resolved_conflict_candidate_stays_ready():
+    with tempfile.TemporaryDirectory(prefix="rockbox-upstream-resolved-conflict-") as temp:
+        root = Path(temp)
+        origin, _, integration, outputs, summary, _ = run_case(root, conflict=True)
+        assert outputs["sync_status"] == "conflict", outputs
+
+        merge = git(integration, "merge", "--no-edit", "--no-ff", "origin/master",
+                    check=False)
+        assert merge.returncode != 0, merge.stdout + merge.stderr
+        (integration / "apps" / "tagcache.c").write_text(
+            "base\nfork and upstream changes resolved\n"
+        )
+        git(integration, "add", "apps/tagcache.c")
+        git(integration, "commit", "--quiet", "-m", "resolve upstream conflict")
+        git(integration, "push", "--quiet", "origin", f"HEAD:{CONFLICT_BRANCH}")
+        resolved_tip = git(integration, "rev-parse", "HEAD").stdout.strip()
+
+        output = root / "github-output"
+        output.unlink()
+        result = subprocess.run(
+            ["bash", str(SCRIPT)], cwd=integration,
+            env=script_env(output, summary),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        if result.returncode:
+            raise AssertionError(f"repeat sync failed:\n{result.stdout}{result.stderr}")
+        outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+        assert outputs["needs_pr"] == "true", outputs
+        assert outputs["sync_status"] == "ready", outputs
+        assert outputs["pr_branch"] == CONFLICT_BRANCH, outputs
+        assert outputs["conflict_branch_updated"] == "false", outputs
+        assert git(None, "--git-dir", str(origin), "rev-parse",
+                   f"refs/heads/{CONFLICT_BRANCH}").stdout.strip() == resolved_tip
+
+
 def test_successful_integration_branch():
     with tempfile.TemporaryDirectory(prefix="rockbox-upstream-success-") as temp:
         origin, _, _, outputs, _, _ = run_case(Path(temp), conflict=False)
@@ -230,6 +265,7 @@ def test_merged_conflict_candidate_uses_fresh_branch():
 
 if __name__ == "__main__":
     test_conflict_candidate_and_manual_work_preservation()
+    test_resolved_conflict_candidate_stays_ready()
     test_merged_conflict_candidate_uses_fresh_branch()
     test_successful_integration_branch()
     print("Upstream sync conflict and success paths passed")
