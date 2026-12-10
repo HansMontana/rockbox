@@ -47,6 +47,16 @@ The input must be an uncompressed BMP supported by `bmp2rb`, with dimensions exa
 
 Supply `CUSTOM_SPLASH` on each build invocation that should use the custom image. Omitting it, or setting it to an empty value, restores the original Rockbox splash on the next build. The image is embedded in the resulting firmware binary, so keeping its source outside this repository does not prevent it from being included in firmware you distribute.
 
+To hide the firmware version text on the startup splash, independently of whether a custom image is used, pass `HIDE_BOOT_VERSION=1`. This option is supported on `ipodmini2g` firmware and simulator builds:
+
+```sh
+make HIDE_BOOT_VERSION=1
+make zip CUSTOM_SPLASH="/path/to/custom splash.bmp" HIDE_BOOT_VERSION=1
+```
+
+The version remains visible by default. Omit the option or set it to `0` to show it again on the next build. This only hides text on the startup splash; Rockbox Info and firmware version metadata are unchanged.
+`HIDE_BOOT_VERSION` is accepted only for iPod mini 2G firmware and simulator builds; it is rejected for other targets and bootloader builds.
+
 For fork release naming, artifact checks, and rollback, see [Releasing](releasing.md).
 
 ## Upstream and licensing

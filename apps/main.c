@@ -251,25 +251,31 @@ int main(void)
 int show_logo_boot( void ) INIT_ATTR;
 int show_logo_boot( void )
 {
+#ifndef HIDE_BOOT_VERSION
     unsigned char version[32];
     int font_h, ver_w;
     snprintf(version, sizeof(version), "Ver. %s", rbversion);
     ver_w = font_getstringsize(version, NULL, &font_h, FONT_SYSFIXED);
+#endif
     lcd_clear_display();
     lcd_setfont(FONT_SYSFIXED);
 #if defined(SANSA_CLIP) || defined(SANSA_CLIPV2) || defined(SANSA_CLIPPLUS)
     /* display the logo in the blue area of the screen (bottom 48 pixels) */
+#ifndef HIDE_BOOT_VERSION
     if (ver_w > LCD_WIDTH)
         lcd_putsxy(0, 0, rbversion);
     else
         lcd_putsxy((LCD_WIDTH/2) - (ver_w/2), 0, version);
+#endif
     lcd_bmp(&bm_rockboxlogo, (LCD_WIDTH - BMPWIDTH_rockboxlogo) / 2, 16);
 #else
     lcd_bmp(&bm_rockboxlogo, (LCD_WIDTH - BMPWIDTH_rockboxlogo) / 2, 10);
+#ifndef HIDE_BOOT_VERSION
     if (ver_w > LCD_WIDTH)
         lcd_putsxy(0, LCD_HEIGHT-font_h, rbversion);
     else
         lcd_putsxy((LCD_WIDTH/2) - (ver_w/2), LCD_HEIGHT-font_h, version);
+#endif
 #endif
     lcd_setfont(FONT_UI);
     lcd_update();
@@ -277,11 +283,13 @@ int show_logo_boot( void )
     lcd_remote_clear_display();
     lcd_remote_bmp(&bm_remote_rockboxlogo, 0, 10);
     lcd_remote_setfont(FONT_SYSFIXED);
+#ifndef HIDE_BOOT_VERSION
     if (ver_w > LCD_REMOTE_WIDTH)
         lcd_remote_putsxy(0, LCD_REMOTE_HEIGHT-font_h, rbversion);
     else
         lcd_remote_putsxy((LCD_REMOTE_WIDTH/2) - (ver_w/2),
                       LCD_REMOTE_HEIGHT-font_h, version);
+#endif
     lcd_remote_setfont(FONT_UI);
     lcd_remote_update();
 #endif
