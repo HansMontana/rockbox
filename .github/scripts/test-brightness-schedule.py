@@ -219,11 +219,77 @@ def run_settings_persistence_case(simulator, root, shim):
              write_config=False)
 
 
+def run_initial_preview_case(simulator, root, shim):
+    midday = calendar.timegm(datetime(2026, 12, 8, 12, 0).timetuple())
+    night = calendar.timegm(datetime(2026, 12, 8, 22, 0).timetuple())
+    cases = (
+        ("Day", "brightness", 20, 80),
+        ("Night", "night_brightness", 20, 20),
+        ("Same as Day", "night_brightness", 0, 80),
+    )
+    for label, setting, night_brightness, expected in cases:
+        case_root = root / label.lower().replace(" ", "-")
+        rockbox = case_root / ".rockbox"
+        rockbox.mkdir(parents=True)
+        (rockbox / "config.cfg").write_text(
+            f"brightness: 80\nnight brightness: {night_brightness}\n"
+            "backlight day start: 360\nbacklight night start: 1320\n",
+            encoding="utf-8",
+        )
+        script = case_root / "initial-preview.gdb"
+        script.write_text("\n".join((
+            "set pagination off", "set confirm off",
+            "set env SDL_VIDEODRIVER dummy", "set env SDL_AUDIODRIVER dummy",
+            "set env TZ UTC", f"set env LD_PRELOAD {shim}",
+            f"set env ROCKBOX_TEST_TIME {midday}",
+            "set env ROCKBOX_TEST_ADVANCE_AFTER 3",
+            f"set env ROCKBOX_TEST_ADVANCE_TO {night}",
+            "handle SIGUSR1 nostop noprint pass",
+            "handle SIGUSR2 nostop noprint pass",
+            "set $stage = 0",
+            "break backlight_update_scheduled_brightness",
+            "commands", "silent",
+            "if $stage == 0",
+            "  set $stage = 1",
+            f"  call settings_backlight_preview_begin(find_setting(&global_settings.{setting}))",
+            "end",
+            "set $now = get_time()",
+            "if $stage > 0 && $now->tm_hour >= 22",
+            '  printf "initial preview callback was not applied\\n"',
+            "  quit 1",
+            "end",
+            "continue", "end",
+            "break backlight_hw_brightness",
+            "commands", "silent",
+            "if backlight_preview_count > 0",
+            f"  if val != {expected}",
+            '    printf "INITIAL_PREVIEW_WRONG=%d\\n", val',
+            "    quit 1",
+            "  end",
+            '  printf "INITIAL_PREVIEW=%d\\n", val',
+            "  quit",
+            "end",
+            "continue", "end",
+            f"run --root {case_root} --nobackground",
+        )) + "\n", encoding="utf-8")
+        result = subprocess.run(["gdb", "-q", "-batch", "-x", str(script),
+                                 str(simulator)], cwd=case_root, text=True,
+                                capture_output=True, timeout=30)
+        if result.returncode:
+            raise AssertionError(f"{label} initial preview check failed\n"
+                                 f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+        actual = f"INITIAL_PREVIEW={expected}\n"
+        if actual not in result.stdout:
+            raise AssertionError(f"{label}: expected {expected}\n"
+                                 f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+        print(f"{label} initial preview: {expected}")
+
+
 def run_preview_override_case(simulator, root, shim):
     rockbox = root / ".rockbox"
     rockbox.mkdir(parents=True)
     (rockbox / "config.cfg").write_text(
-        "brightness: 80\nnight brightness: 20\n"
+        "brightness: 60\nnight brightness: 20\n"
         "backlight day start: 360\nbacklight night start: 1320\n",
         encoding="utf-8",
     )
@@ -245,7 +311,6 @@ def run_preview_override_case(simulator, root, shim):
         "if $stage == 0",
         "  set $stage = 1",
         "  call settings_backlight_preview_begin(find_setting(&global_settings.brightness))",
-        "  call backlight_set_brightness(60)",
         "  continue",
         "end",
         "set $now = get_time()",
@@ -290,7 +355,7 @@ def run_preview_override_case(simulator, root, shim):
         if expected not in result.stdout:
             raise AssertionError(f"missing {expected.strip()}\n"
                                  f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
-    print("preview and plugin overrides retain manual brightness until released")
+    print("preview and plugin overrides retain preview brightness until released")
 
 
 def run_inactive_backlight_case(simulator, root, shim):
@@ -391,6 +456,7 @@ def main():
                      day_start, night_start, night, expected)
         run_clock_change_case(simulator, root / "clock-change", shim)
         run_settings_persistence_case(simulator, root / "settings", shim)
+        run_initial_preview_case(simulator, root / "initial-preview", shim)
         run_preview_override_case(simulator, root / "preview-override", shim)
         run_inactive_backlight_case(simulator, root / "inactive", shim)
 
