@@ -284,7 +284,7 @@ void reset_setting(const struct settings_list *setting, void *var);
 void settings_reset(void);
 void sound_settings_apply(void);
 #ifdef HAVE_BACKLIGHT_DAY_NIGHT_BRIGHTNESS
-void settings_backlight_preview_begin(void);
+void settings_backlight_preview_begin(const struct settings_list *setting);
 void settings_backlight_preview_end(void);
 #endif
 

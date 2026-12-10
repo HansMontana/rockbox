@@ -695,10 +695,11 @@ static void backlight_start_time_changed(int value)
 
 static bool backlight_brightness_preview = false;
 
-void settings_backlight_preview_begin(void)
+void settings_backlight_preview_begin(const struct settings_list *setting)
 {
     backlight_brightness_preview = true;
     backlight_day_night_preview_begin();
+    setting->int_setting->option_callback(*(int *)setting->setting);
 }
 
 void settings_backlight_preview_end(void)
