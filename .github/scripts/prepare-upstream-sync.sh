@@ -22,30 +22,43 @@ write_output() {
 publish_conflict_candidate() {
     local reason=$1
     local conflicts=$2
-    local conflict_ref="refs/remotes/$fork_remote/$conflict_branch"
+    local candidate_branch=$conflict_branch
+    local conflict_ref
     local branch_updated=true
 
     echo "::warning::$reason Conflicting paths: ${conflicts:-unknown}"
 
+    # A resolved conflict branch may have been merged into fork master. Keep
+    # that history intact and use a new candidate branch for this upstream tip.
     if git ls-remote --exit-code --heads "$fork_remote" \
-            "refs/heads/$conflict_branch" >/dev/null 2>&1; then
-        git fetch "$fork_remote" "refs/heads/$conflict_branch:$conflict_ref"
+            "refs/heads/$candidate_branch" >/dev/null 2>&1; then
+        conflict_ref="refs/remotes/$fork_remote/$candidate_branch"
+        git fetch "$fork_remote" "refs/heads/$candidate_branch:$conflict_ref"
+        if git merge-base --is-ancestor "$conflict_ref" "$fork_ref"; then
+            candidate_branch="${conflict_branch}-$(git rev-parse --short "$upstream_ref")"
+        fi
+    fi
+
+    conflict_ref="refs/remotes/$fork_remote/$candidate_branch"
+    if git ls-remote --exit-code --heads "$fork_remote" \
+            "refs/heads/$candidate_branch" >/dev/null 2>&1; then
+        git fetch "$fork_remote" "refs/heads/$candidate_branch:$conflict_ref"
         if git merge-base --is-ancestor "$conflict_ref" "$upstream_ref"; then
-            git switch --force-create "$conflict_branch" "$upstream_ref"
-            git push "$fork_remote" "refs/heads/$conflict_branch"
+            git switch --force-create "$candidate_branch" "$upstream_ref"
+            git push "$fork_remote" "refs/heads/$candidate_branch"
         else
             # Do not replace a branch that may contain a manual resolution.
-            echo "::warning::Leaving existing $conflict_branch untouched because it contains work beyond upstream master."
+            echo "::warning::Leaving existing $candidate_branch untouched because it contains unresolved work."
             branch_updated=false
         fi
     else
-        git switch --force-create "$conflict_branch" "$upstream_ref"
-        git push "$fork_remote" "refs/heads/$conflict_branch"
+        git switch --force-create "$candidate_branch" "$upstream_ref"
+        git push "$fork_remote" "refs/heads/$candidate_branch"
     fi
 
     write_output needs_pr true
     write_output sync_status conflict
-    write_output pr_branch "$conflict_branch"
+    write_output pr_branch "$candidate_branch"
     write_output conflict_files "$conflicts"
     write_output conflict_branch_updated "$branch_updated"
 
@@ -54,7 +67,7 @@ publish_conflict_candidate() {
             printf '## Upstream integration needs conflict resolution\n\n'
             printf '%s\n\n' "$reason"
             printf 'Conflicting paths: `%s`\n\n' "${conflicts:-unknown}"
-            printf 'Draft PR branch: `%s`\n' "$conflict_branch"
+            printf 'Draft PR branch: `%s`\n' "$candidate_branch"
         } >> "$GITHUB_STEP_SUMMARY"
     fi
 }

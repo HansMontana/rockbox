@@ -2,7 +2,11 @@ name: iPod mini 2G firmware
 
 on:
   push:
+    branches-ignore:
+      - 'automation/upstream-sync-conflict'
+      - 'automation/upstream-sync-conflict-*'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:

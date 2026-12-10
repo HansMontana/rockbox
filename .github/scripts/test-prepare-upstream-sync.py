@@ -169,7 +169,67 @@ def test_successful_integration_branch():
         assert len(parents) == 3, parents
 
 
+def test_merged_conflict_candidate_uses_fresh_branch():
+    with tempfile.TemporaryDirectory(prefix="rockbox-upstream-merged-conflict-") as temp:
+        root = Path(temp)
+        origin, upstream, integration, outputs, summary, _ = run_case(
+            root, conflict=True
+        )
+        assert outputs["sync_status"] == "conflict", outputs
+
+        conflict_ref = f"refs/heads/{CONFLICT_BRANCH}"
+        merge = git(integration, "merge", "--no-edit", "--no-ff", "origin/master",
+                    check=False)
+        assert merge.returncode != 0, merge.stdout + merge.stderr
+        (integration / "apps" / "tagcache.c").write_text(
+            "base\nfork and upstream changes resolved\n"
+        )
+        git(integration, "add", "apps/tagcache.c")
+        git(integration, "commit", "--quiet", "-m", "resolve upstream conflict")
+        git(integration, "push", "--quiet", "origin", f"HEAD:{CONFLICT_BRANCH}")
+        resolved_tip = git(integration, "rev-parse", "HEAD").stdout.strip()
+
+        # Simulate merging the resolved candidate into fork master.
+        git(integration, "push", "--quiet", "origin", "HEAD:master")
+        assert git(None, "--git-dir", str(origin), "rev-parse",
+                   "refs/heads/master").stdout.strip() == resolved_tip
+
+        upstream_writer = root / "upstream-writer-next"
+        git(None, "clone", "--quiet", str(upstream), str(upstream_writer))
+        configure(upstream_writer)
+        (upstream_writer / "apps" / "tagcache.c").write_text(
+            "base\nupstream follow-up change\n"
+        )
+        git(upstream_writer, "add", "apps/tagcache.c")
+        git(upstream_writer, "commit", "--quiet", "-m", "new upstream change")
+        git(upstream_writer, "push", "--quiet", "origin", "master")
+
+        output = root / "github-output"
+        output.unlink()
+        result = subprocess.run(
+            ["bash", str(SCRIPT)], cwd=integration,
+            env=script_env(output, summary),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        if result.returncode:
+            raise AssertionError(f"repeat sync failed:\n{result.stdout}{result.stderr}")
+        outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+        upstream_tip = git(None, "--git-dir", str(upstream), "rev-parse",
+                           "refs/heads/master").stdout.strip()
+        new_branch = outputs["pr_branch"]
+        new_ref = f"refs/heads/{new_branch}"
+
+        assert outputs["sync_status"] == "conflict", outputs
+        assert new_branch.startswith(f"{CONFLICT_BRANCH}-"), outputs
+        assert outputs["conflict_branch_updated"] == "true", outputs
+        assert git(None, "--git-dir", str(origin), "rev-parse",
+                   new_ref).stdout.strip() == upstream_tip
+        assert git(None, "--git-dir", str(origin), "rev-parse",
+                   conflict_ref).stdout.strip() == resolved_tip
+
+
 if __name__ == "__main__":
     test_conflict_candidate_and_manual_work_preservation()
+    test_merged_conflict_candidate_uses_fresh_branch()
     test_successful_integration_branch()
     print("Upstream sync conflict and success paths passed")
