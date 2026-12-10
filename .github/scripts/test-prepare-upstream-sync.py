@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Exercise upstream-sync branch preparation against local Git remotes."""
+
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+SCRIPT = Path(__file__).with_name("prepare-upstream-sync.sh").resolve()
+SYNC_BRANCH = "automation/upstream-sync"
+CONFLICT_BRANCH = "automation/upstream-sync-conflict"
+
+
+def git(repo, *args, check=True):
+    result = subprocess.run(
+        ["git", *args], cwd=repo, check=False,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    if check and result.returncode:
+        raise AssertionError(
+            f"git {' '.join(args)} failed in {repo}:\n"
+            f"{result.stdout}{result.stderr}"
+        )
+    return result
+
+
+def configure(repo):
+    git(repo, "config", "user.name", "upstream-sync test")
+    git(repo, "config", "user.email", "upstream-sync-test@example.invalid")
+    git(repo, "config", "commit.gpgsign", "false")
+
+
+def init_bare(path):
+    git(None, "init", "--quiet", "--bare", "--initial-branch=master", str(path))
+
+
+def script_env(output, summary):
+    env = os.environ.copy()
+    env.update(
+        BASE_BRANCH="master",
+        FORK_REMOTE="origin",
+        UPSTREAM_REMOTE="upstream",
+        SYNC_BRANCH=SYNC_BRANCH,
+        CONFLICT_BRANCH=CONFLICT_BRANCH,
+        GITHUB_OUTPUT=str(output),
+        GITHUB_STEP_SUMMARY=str(summary),
+    )
+    return env
+
+
+def run_case(root, conflict):
+    origin = root / "origin.git"
+    upstream = root / "upstream.git"
+    seed = root / "seed"
+    init_bare(origin)
+    init_bare(upstream)
+    git(None, "init", "--quiet", "--initial-branch=master", str(seed))
+    configure(seed)
+
+    shared = seed / "apps" / "tagcache.c" if conflict else seed / "shared.txt"
+    shared.parent.mkdir(parents=True, exist_ok=True)
+    shared.write_text("base\n")
+    git(seed, "add", "--all")
+    git(seed, "commit", "--quiet", "-m", "common base")
+    git(seed, "remote", "add", "origin", str(origin))
+    git(seed, "remote", "add", "upstream", str(upstream))
+    git(seed, "push", "--quiet", "origin", "master")
+    git(seed, "push", "--quiet", "upstream", "master")
+
+    fork_writer = root / "fork-writer"
+    upstream_writer = root / "upstream-writer"
+    git(None, "clone", "--quiet", str(origin), str(fork_writer))
+    git(None, "clone", "--quiet", str(upstream), str(upstream_writer))
+    configure(fork_writer)
+    configure(upstream_writer)
+
+    if conflict:
+        (fork_writer / "apps" / "tagcache.c").write_text("base\nfork change\n")
+        (upstream_writer / "apps" / "tagcache.c").write_text(
+            "base\nupstream change\n"
+        )
+    else:
+        (fork_writer / "fork-only.txt").write_text("fork change\n")
+        (upstream_writer / "upstream-only.txt").write_text("upstream change\n")
+
+    for repo, remote in ((fork_writer, "origin"), (upstream_writer, "origin")):
+        git(repo, "add", "--all")
+        git(repo, "commit", "--quiet", "-m", f"{remote} change")
+        git(repo, "push", "--quiet", "origin", "master")
+
+    integration = root / "integration"
+    git(None, "clone", "--quiet", str(origin), str(integration))
+    configure(integration)
+    git(integration, "remote", "add", "upstream", str(upstream))
+
+    output = root / "github-output"
+    summary = root / "github-summary"
+    env = script_env(output, summary)
+    result = subprocess.run(
+        ["bash", str(SCRIPT)], cwd=integration, env=env,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    if result.returncode:
+        raise AssertionError(
+            f"sync script failed:\n{result.stdout}{result.stderr}"
+        )
+    outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+    return origin, upstream, integration, outputs, summary, result
+
+
+def test_conflict_candidate_and_manual_work_preservation():
+    with tempfile.TemporaryDirectory(prefix="rockbox-upstream-conflict-") as temp:
+        root = Path(temp)
+        origin, upstream, integration, outputs, summary, result = run_case(
+            root, conflict=True
+        )
+        assert outputs["needs_pr"] == "true", outputs
+        assert outputs["sync_status"] == "conflict", outputs
+        assert outputs["pr_branch"] == CONFLICT_BRANCH, outputs
+        assert outputs["conflict_files"] == "apps/tagcache.c", outputs
+        assert outputs["conflict_branch_updated"] == "true", outputs
+        assert "apps/tagcache.c" in summary.read_text()
+        assert "CONFLICT (content)" in result.stdout + result.stderr
+
+        conflict_ref = f"refs/heads/{CONFLICT_BRANCH}"
+        upstream_tip = git(None, "--git-dir", str(upstream), "rev-parse",
+                           "refs/heads/master").stdout.strip()
+        candidate_tip = git(None, "--git-dir", str(origin), "rev-parse",
+                            conflict_ref).stdout.strip()
+        assert candidate_tip == upstream_tip, (candidate_tip, upstream_tip)
+
+        # A later run may encounter an already-resolved branch. It must not
+        # replace that manual work with the raw upstream tip.
+        (integration / "apps" / "tagcache.c").write_text(
+            "base\nfork and upstream changes resolved\n"
+        )
+        git(integration, "add", "apps/tagcache.c")
+        git(integration, "commit", "--quiet", "-m", "manual conflict resolution")
+        git(integration, "push", "--quiet", "origin", f"HEAD:{CONFLICT_BRANCH}")
+        manual_tip = git(None, "--git-dir", str(origin), "rev-parse",
+                         conflict_ref).stdout.strip()
+
+        output = root / "github-output"
+        output.unlink()
+        result = subprocess.run(
+            ["bash", str(SCRIPT)], cwd=integration,
+            env=script_env(output, summary),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        if result.returncode:
+            raise AssertionError(f"repeat sync failed:\n{result.stdout}{result.stderr}")
+        outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+        assert outputs["conflict_branch_updated"] == "false", outputs
+        assert git(None, "--git-dir", str(origin), "rev-parse",
+                   conflict_ref).stdout.strip() == manual_tip
+
+
+def test_successful_integration_branch():
+    with tempfile.TemporaryDirectory(prefix="rockbox-upstream-success-") as temp:
+        origin, _, _, outputs, _, _ = run_case(Path(temp), conflict=False)
+        assert outputs["needs_pr"] == "true", outputs
+        assert outputs["sync_status"] == "ready", outputs
+        assert outputs["pr_branch"] == SYNC_BRANCH, outputs
+        sync_tip = git(None, "--git-dir", str(origin), "rev-parse",
+                       f"refs/heads/{SYNC_BRANCH}").stdout.strip()
+        parents = git(None, "--git-dir", str(origin), "rev-list", "--parents",
+                      "-n", "1", sync_tip).stdout.strip().split()
+        assert len(parents) == 3, parents
+
+
+if __name__ == "__main__":
+    test_conflict_candidate_and_manual_work_preservation()
+    test_successful_integration_branch()
+    print("Upstream sync conflict and success paths passed")

@@ -25,10 +25,13 @@ def wait_for(predicate, process, description, timeout=30):
 def start_simulator(binary, root):
     env = os.environ.copy()
     env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
-    return subprocess.Popen(
+    log = open(root / "simulator.log", "ab")
+    process = subprocess.Popen(
         [str(binary), "--root", str(root), "--nobackground"],
-        cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
     )
+    process.log = log
+    return process
 
 
 def stop_simulator(process):
@@ -38,7 +41,9 @@ def stop_simulator(process):
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait()
+        process.log.close()
         raise RuntimeError("simulator did not terminate")
+    process.log.close()
 
 
 def main():
@@ -86,7 +91,17 @@ def main():
         delayed.unlink()
         process = start_simulator(simulator, root)
         try:
-            wait_for(lambda: not marker.exists(), process, "marker acknowledgment")
+            try:
+                wait_for(lambda: not marker.exists(), process, "marker acknowledgment")
+            except RuntimeError as error:
+                log = (root / "simulator.log").read_text(errors="replace")
+                files = ", ".join(
+                    f"{path.relative_to(root)} ({path.stat().st_size} bytes)"
+                    for path in root.rglob("*") if path.is_file()
+                )
+                raise RuntimeError(
+                    f"{error}\nFiles: {files}\nSimulator log:\n{log[-10000:]}"
+                ) from error
             if not (rockbox / "database_idx.tcd").is_file():
                 raise AssertionError("database index missing after update")
             if b"new-episode.wav" not in (rockbox / "database_4.tcd").read_bytes():
