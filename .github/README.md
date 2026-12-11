@@ -43,7 +43,9 @@ make zip CUSTOM_SPLASH="/path/to/custom splash.bmp"
 
 The option is rejected for other targets and bootloader builds.
 
-The input must be an uncompressed BMP supported by `bmp2rb`, with dimensions exactly **138×46** pixels. Common 1-, 4-, 8-, 16-, 24-, and 32-bit BMPs are supported; the input does not need to be 2-bit. The existing converter maps it to the iPod mini 2G's native four-level grayscale format. Images are not resized or cropped.
+The input must be an uncompressed BMP supported by `bmp2rb`, with dimensions exactly **138×46** or **138×110** pixels. Common 1-, 4-, 8-, 16-, 24-, and 32-bit BMPs are supported; the input does not need to be 2-bit. The existing converter maps it to the iPod mini 2G's native four-level grayscale format. Images are not resized, cropped, or dithered. Four-level grayscale images, including photographs already converted with spatial dithering, are embedded as supplied.
+
+A **138×46** image keeps the existing splash layout and shows the version text by default. A **138×110** image fills the LCD from `(0, 0)` and automatically suppresses the startup version text; `HIDE_BOOT_VERSION` is not needed for this layout. For ordinary splashes, use `HIDE_BOOT_VERSION=1` to hide the startup version text as before.
 
 Supply `CUSTOM_SPLASH` on each build invocation that should use the custom image. Omitting it, or setting it to an empty value, restores the original Rockbox splash on the next build. The image is embedded in the resulting firmware binary, so keeping its source outside this repository does not prevent it from being included in firmware you distribute.
 

@@ -86,6 +86,16 @@
 #endif
 #include "shortcuts.h"
 
+#if defined(IPOD_MINI2G) && \
+    BMPWIDTH_rockboxlogo == LCD_WIDTH && \
+    BMPHEIGHT_rockboxlogo == LCD_HEIGHT
+#define BOOT_SPLASH_FULL_SCREEN
+#endif
+
+#if !defined(HIDE_BOOT_VERSION) && !defined(BOOT_SPLASH_FULL_SCREEN)
+#define BOOT_SPLASH_SHOW_VERSION
+#endif
+
 #ifdef IPOD_ACCESSORY_PROTOCOL
 #include "iap.h"
 #endif
@@ -251,7 +261,7 @@ int main(void)
 int show_logo_boot( void ) INIT_ATTR;
 int show_logo_boot( void )
 {
-#ifndef HIDE_BOOT_VERSION
+#ifdef BOOT_SPLASH_SHOW_VERSION
     unsigned char version[32];
     int font_h, ver_w;
     snprintf(version, sizeof(version), "Ver. %s", rbversion);
@@ -261,7 +271,7 @@ int show_logo_boot( void )
     lcd_setfont(FONT_SYSFIXED);
 #if defined(SANSA_CLIP) || defined(SANSA_CLIPV2) || defined(SANSA_CLIPPLUS)
     /* display the logo in the blue area of the screen (bottom 48 pixels) */
-#ifndef HIDE_BOOT_VERSION
+#ifdef BOOT_SPLASH_SHOW_VERSION
     if (ver_w > LCD_WIDTH)
         lcd_putsxy(0, 0, rbversion);
     else
@@ -269,8 +279,12 @@ int show_logo_boot( void )
 #endif
     lcd_bmp(&bm_rockboxlogo, (LCD_WIDTH - BMPWIDTH_rockboxlogo) / 2, 16);
 #else
+#ifdef BOOT_SPLASH_FULL_SCREEN
+    lcd_bmp(&bm_rockboxlogo, 0, 0);
+#else
     lcd_bmp(&bm_rockboxlogo, (LCD_WIDTH - BMPWIDTH_rockboxlogo) / 2, 10);
-#ifndef HIDE_BOOT_VERSION
+#endif
+#ifdef BOOT_SPLASH_SHOW_VERSION
     if (ver_w > LCD_WIDTH)
         lcd_putsxy(0, LCD_HEIGHT-font_h, rbversion);
     else
@@ -283,7 +297,7 @@ int show_logo_boot( void )
     lcd_remote_clear_display();
     lcd_remote_bmp(&bm_remote_rockboxlogo, 0, 10);
     lcd_remote_setfont(FONT_SYSFIXED);
-#ifndef HIDE_BOOT_VERSION
+#ifdef BOOT_SPLASH_SHOW_VERSION
     if (ver_w > LCD_REMOTE_WIDTH)
         lcd_remote_putsxy(0, LCD_REMOTE_HEIGHT-font_h, rbversion);
     else
@@ -298,6 +312,9 @@ int show_logo_boot( void )
 #endif
     return 0;
 }
+
+#undef BOOT_SPLASH_SHOW_VERSION
+#undef BOOT_SPLASH_FULL_SCREEN
 
 #ifdef HAVE_DIRCACHE
 static int INIT_ATTR init_dircache(bool preinit)
