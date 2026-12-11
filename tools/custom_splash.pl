@@ -63,8 +63,8 @@ sub validate_bmp
     fail("'$label' uses an unsupported BMP header") if $dib_size < 40;
     fail("'$label' has a truncated BMP header")
         if $file_size < 14 + $dib_size;
-    fail("'$label' must be exactly 138x46 pixels (got ${width}x${height})")
-        unless $width == 138 && $height == 46;
+    fail("'$label' must be exactly 138x46 or 138x110 pixels (got ${width}x${height})")
+        unless $width == 138 && ($height == 46 || $height == 110);
     fail("'$label' has an invalid plane count") unless $planes == 1;
 
     my %supported_depth = map { $_ => 1 } (1, 4, 8, 16, 24, 32);
@@ -282,9 +282,11 @@ sub convert
     my $header_path = "$temporary_headers/rockboxlogo.h";
     fail('bmp2rb did not generate the logo header') unless -s $header_path;
     my $header = read_file($header_path);
+    my ($width) = $header =~ /^#define BMPWIDTH_rockboxlogo (\d+)\s*$/m;
+    my ($height) = $header =~ /^#define BMPHEIGHT_rockboxlogo (\d+)\s*$/m;
     fail('bmp2rb generated unexpected logo dimensions')
-        unless $header =~ /^#define BMPWIDTH_rockboxlogo 138\s*$/m &&
-               $header =~ /^#define BMPHEIGHT_rockboxlogo 46\s*$/m;
+        unless defined $width && defined $height && $width == 138 &&
+               ($height == 46 || $height == 110);
     fail('bmp2rb did not preserve the logo initialization attributes')
         unless $header =~ /^extern const unsigned char rockboxlogo\[\] INITDATA_ATTR;$/m &&
                $header =~ /^extern const struct bitmap bm_rockboxlogo INITDATA_ATTR;$/m;
@@ -301,8 +303,9 @@ sub convert
         /const unsigned char rockboxlogo\[\] = \{(.*?)\n\};/s;
     fail('bmp2rb generated incomplete logo pixel data') unless defined $pixels;
     my $pixel_count = () = $pixels =~ /0x[0-9a-fA-F]{2}\s*,/g;
-    fail("bmp2rb generated $pixel_count logo pixels; expected 1610")
-        unless $pixel_count == 35 * 46;
+    my $expected_pixel_count = 35 * $height;
+    fail("bmp2rb generated $pixel_count logo pixels; expected $expected_pixel_count")
+        unless $pixel_count == $expected_pixel_count;
 
     write_if_changed($header_dir . '/rockboxlogo.h', $header);
     write_atomic($output_c, $c_source);

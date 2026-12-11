@@ -54,6 +54,9 @@ jobs:
           make -C build-simulator-ci -j2
           make -C build-database-ci -j2
 
+      - name: Test custom splash and target isolation
+        run: python3 .github/scripts/test-custom-splash.py --build-dir build-simulator-ci
+
       - name: Check marker recovery and brightness schedule
         run: |
           python3 .github/scripts/test-tagcache-marker.py \
@@ -141,7 +144,13 @@ jobs:
             version_args=("VERSION=$RELEASE_VERSION")
           fi
           make -C build-ipodmini2g-ci -j2 "${version_args[@]}"
-          make -C build-ipodmini2g-ci zip "${version_args[@]}"
+          test_version_args=()
+          if [ -n "$RELEASE_VERSION" ]; then
+            test_version_args=(--make-arg "VERSION=$RELEASE_VERSION")
+          fi
+          python3 .github/scripts/test-custom-splash.py \
+            --build-dir build-ipodmini2g-ci --native-package \
+            "${test_version_args[@]}"
 
           unzip -t build-ipodmini2g-ci/rockbox.zip
           unzip -p build-ipodmini2g-ci/rockbox.zip .rockbox/rockbox.ipod \
